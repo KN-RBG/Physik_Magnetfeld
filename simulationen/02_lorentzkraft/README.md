@@ -1,13 +1,12 @@
-# Lorentzkraft und Dreifingerregel
+# Lorentzkraft und Dreifingerregel – Version 2
 
-Python-Prototyp mit drehbarer 3D-Ansicht und Übungsmodus.
+Start: `python lorentzkraft.py` (numpy und matplotlib). Modelltests: `python lorentzkraft.py --test`.
 
-Installation: `python -m pip install numpy matplotlib`
+Drei Betriebsarten:
+- Dreifingerregel: sechs Achsenrichtungen für v und B, drehbare 3D-Ansicht, Kraft ein-/ausblendbar.
+- Übungsmodus: zufällige Achsenrichtungen, Antwortprüfung inklusive Nullkraft.
+- Betrag: Regler für v, B und Winkel alpha; Diagramm F(v), F(B) oder F(alpha) mit aktuellem Arbeitspunkt.
 
-Start: `python lorentzkraft.py`
+Kraft: F = q (v × B). Linke Hand für negative Ladungen, rechte Hand für positive Ladungen. Pfeillängen dienen nur der Richtungsdarstellung; die tatsächliche Kraft wird im Betragsmodus berechnet.
 
-Modelltests: `python lorentzkraft.py --test`
-
-Kraft: F = q (v × B). Linke Hand für negative Ladungen (Daumen Bewegungsrichtung), rechte Hand für positive Ladungen. Vektorlängen sind normiert. Polarwinkel wird von +z gemessen, Azimut von +x nach +y. Im Übungsmodus sind v und B achsenparallel, einschließlich paralleler und antiparalleler Fälle. HTML folgt nach Python-Freigabe.
-
-Status: implementiert, praktische und grafische Prüfung ausstehend.
+Status: Version 2 implementiert, praktische und grafische Prüfung ausstehend. HTML folgt nach Python-Freigabe.
