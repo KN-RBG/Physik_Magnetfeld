@@ -1,5 +1,5 @@
 """Lorentzkraft und Dreifingerregel – Kursstufe.
-Start: python lorentzkraft.py; numpy und matplotlib erforderlich.
+Start: python lorentzkraft.py (numpy, matplotlib).
 Test: python lorentzkraft.py --test
 """
 import sys
@@ -10,102 +10,143 @@ E=1.602176634e-19
 AXES=np.array([[1.,0,0],[-1.,0,0],[0,1.,0],[0,-1.,0],[0,0,1.],[0,0,-1.]])
 NAMES=["+x","−x","+y","−y","+z","−z","Keine Kraft"]
 PARTICLES={"Elektron":-E,"Proton":E,"Ion (+2e)":2*E,"Ion (−2e)":-2*E}
-def direction(theta,phi):
-    t,p=np.deg2rad([theta,phi])
-    return np.array([np.sin(t)*np.cos(p),np.sin(t)*np.sin(p),np.cos(t)])
 def force(q,v,B):
     return q*np.cross(v,B)
+def magnitude(q,v,B,alpha):
+    return abs(q)*np.asarray(v)*np.asarray(B)*np.sin(np.deg2rad(alpha))
+def answer(q,u,w):
+    F=force(np.sign(q),AXES[u],AXES[w])
+    return 6 if not np.any(F) else int(np.argmax(AXES@F))
 def test():
-    assert np.allclose(force(1,AXES[0],AXES[2]),AXES[4])
-    assert np.allclose(force(-1,AXES[0],AXES[2]),AXES[5])
-    assert np.linalg.norm(force(1,AXES[0],AXES[1]))==0
-    assert np.isclose(np.linalg.norm(force(2,3*AXES[0],4*AXES[2])),24)
-    assert np.allclose(direction(90,0),AXES[0])
-    print("5 Modelltests bestanden")
+    assert answer(E,0,2)==4
+    assert answer(-E,0,2)==5
+    for q in (-E,E):
+        for i in range(6):
+            assert answer(q,i,i)==6 and answer(q,i,i^1)==6
+            for j in range(6):
+                a=answer(q,i,j)
+                if i//2!=j//2:
+                    assert a<6 and np.dot(AXES[a],AXES[i])==0 and np.dot(AXES[a],AXES[j])==0
+    assert np.isclose(magnitude(E,2e6,3e-3,90)/E,6000)
+    assert np.isclose(magnitude(E,2e6,3e-3,30)/E,3000)
+    assert abs(magnitude(E,2e6,3e-3,180))<1e-29
+    print("Modelltests bestanden")
 def main():
     fig=plt.figure(figsize=(13,8))
-    ax=fig.add_axes([.32,.32,.65,.59],projection="3d")
-    fig.suptitle("Lorentzkraft und Dreifingerregel",fontsize=18)
-    particle=RadioButtons(fig.add_axes([.03,.68,.23,.20]),list(PARTICLES))
-    modes=RadioButtons(fig.add_axes([.03,.53,.23,.12]),["Experimentieren","Üben"])
-    checks=CheckButtons(fig.add_axes([.03,.43,.23,.07]),["Kraft anzeigen"],[True])
-    ans=RadioButtons(fig.add_axes([.03,.13,.23,.27]),NAMES)
-    check=Button(fig.add_axes([.03,.065,.105,.045]),"Prüfen")
-    new=Button(fig.add_axes([.15,.065,.11,.045]),"Neue Aufgabe")
-    reset=Button(fig.add_axes([.03,.01,.23,.04]),"Zurücksetzen")
-    specs=[("v / (10⁶ m/s)",0,5,2),("B / mT",0,10,3),
-           ("v: Polarwinkel",0,180,90),("v: Azimut",0,360,0),
-           ("B: Polarwinkel",0,180,90),("B: Azimut",0,360,90)]
-    sliders=[Slider(fig.add_axes([.49,.265-i*.041,.42,.023]),label,lo,hi,valinit=val)
-             for i,(label,lo,hi,val) in enumerate(specs)]
-    status=fig.text(.32,.935,"",fontsize=11)
-    feedback=fig.text(.32,.014,"",fontsize=10)
-    rng=np.random.default_rng()
-    task=[0,2]; solved=[False]; busy=[False]
-    def data():
-        q=PARTICLES[particle.value_selected]
-        speed,b,vt,vp,bt,bp=[s.val for s in sliders]
-        if modes.value_selected=="Üben":
-            u,w=AXES[task[0]],AXES[task[1]]
-            speed,b=2,3
-        else: u,w=direction(vt,vp),direction(bt,bp)
-        v=speed*1e6*u; B=b*1e-3*w
-        F=force(q,v,B)
-        return q,v,B,F
+    fig.suptitle("Lorentzkraft und Dreifingerregel – Kursstufe",fontsize=17)
+    ax=fig.add_axes([.32,.19,.64,.65],projection="3d")
+    graph=fig.add_axes([.40,.48,.54,.34])
+    particle=RadioButtons(fig.add_axes([.035,.66,.23,.17]),list(PARTICLES))
+    fig.text(.035,.845,"Teilchenart",weight="bold")
+    modes=["Dreifingerregel","Übungsmodus","Betrag der Lorentzkraft"]
+    buttons=[Button(fig.add_axes([.035+i*.315,.91,.30,.045]),m) for i,m in enumerate(modes)]
+    vr=RadioButtons(fig.add_axes([.035,.36,.105,.25]),NAMES[:6],active=0)
+    br=RadioButtons(fig.add_axes([.16,.36,.105,.25]),NAMES[:6],active=2)
+    vl=fig.text(.035,.625,"Richtung v",color="#23834a",weight="bold")
+    bl=fig.text(.16,.625,"Richtung B",color="#235fa8",weight="bold")
+    checks=CheckButtons(fig.add_axes([.035,.27,.23,.055]),["Kraft anzeigen"],[True])
+    ans=RadioButtons(fig.add_axes([.035,.31,.23,.30]),NAMES)
+    al=fig.text(.035,.625,"Richtung der Kraft",weight="bold")
+    check=Button(fig.add_axes([.035,.235,.105,.047]),"Prüfen")
+    new=Button(fig.add_axes([.15,.235,.115,.047]),"Neue Aufgabe")
+    reset=Button(fig.add_axes([.035,.035,.23,.055]),"Zurücksetzen")
+    specs=[("v / (10⁶ m/s)",0,5,2,.1),("B / mT",0,10,3,.1),("Winkel α / °",0,180,90,1)]
+    sliders=[Slider(fig.add_axes([.52,.34-i*.07,.39,.027]),label,lo,hi,valinit=val,valstep=step)
+             for i,(label,lo,hi,val,step) in enumerate(specs)]
+    plotnames=["F gegen v","F gegen B","F gegen α"]
+    plots=RadioButtons(fig.add_axes([.035,.40,.23,.17]),plotnames,active=2)
+    pl=fig.text(.035,.59,"Diagramm",weight="bold")
+    status=fig.text(.32,.865,"",fontsize=11)
+    feedback=fig.text(.32,.095,"",fontsize=11,wrap=True)
+    formula=fig.text(.40,.11,r"$F_L=|q|\,v\,B\,\sin\alpha$",fontsize=17)
+    mode=[0];task=[0,2];solved=[False];busy=[False];rng=np.random.default_rng()
+    def set_visibility():
+        direction=mode[0]==0; practice=mode[0]==1; amount=mode[0]==2
+        for widget in (vr,br,checks):widget.ax.set_visible(direction)
+        for t in (vl,bl):t.set_visible(direction)
+        for widget in (ans,check,new):widget.ax.set_visible(practice)
+        al.set_visible(practice)
+        for widget in [plots,*sliders]:widget.ax.set_visible(amount)
+        pl.set_visible(amount);formula.set_visible(amount)
+        ax.set_visible(not amount);graph.set_visible(amount)
+        for j,b in enumerate(buttons):
+            b.color="#cbdff5" if j==mode[0] else "#eeeeee"
+            b.hovercolor="#dce8f4";b.ax.set_facecolor(b.color)
     def draw(_=None):
-        if busy[0]: return
-        elev,azim=ax.elev,ax.azim
-        ax.clear(); ax.view_init(elev=elev,azim=azim)
-        q,v,B,F=data()
-        practice=modes.value_selected=="Üben"
-        show=(solved[0] if practice else checks.get_status()[0])
-        for vec,color,label in [(v,"#23834a","v"),(B,"#235fa8","B")]+([(F,"#c93636","F_L")] if show else []):
-            norm=np.linalg.norm(vec)
-            if norm==0: continue
-            if label=="F_L" and norm<1e-28: continue
-            u=vec/norm
-            ax.quiver(0,0,0,*u,color=color,linewidth=2.8,arrow_length_ratio=.13)
-            ax.text(*(u*1.12),label,color=color,fontsize=14)
-        ax.scatter([0],[0],[0],color="#333",s=20)
-        ax.set(xlim=(-1.3,1.3),ylim=(-1.3,1.3),zlim=(-1.3,1.3),xlabel="x",ylabel="y",zlabel="z")
-        ax.set_box_aspect((1,1,1))
-        ax.set_title("Mit der Maus drehen – Vektorlängen normiert")
-        vn,bn=np.linalg.norm(v),np.linalg.norm(B)
-        angle=np.degrees(np.arccos(np.clip(np.dot(v,B)/(vn*bn),-1,1))) if vn*bn else None
-        angletext="–" if angle is None else f"{angle:.1f}°"
+        if busy[0]:return
+        set_visibility()
+        q=PARTICLES[particle.value_selected]
         hand="Linke Hand" if q<0 else "Rechte Hand"
-        status.set_text(f"{hand} | Winkel(v,B): {angletext}"+(f" | F = {np.linalg.norm(F):.3g} N" if show else " | Kraft ausgeblendet"))
-        for s in sliders:s.ax.set_visible(not practice)
-        ans.ax.set_visible(practice); check.ax.set_visible(practice);new.ax.set_visible(practice)
-        checks.ax.set_visible(not practice)
+        if mode[0]==2:
+            speed,b,alpha=[s.val for s in sliders]
+            F=float(magnitude(q,speed*1e6,b*1e-3,alpha))
+            p=plotnames.index(plots.value_selected)
+            x=np.linspace(0,[5,10,180][p],181)
+            if p==0:y=magnitude(q,x*1e6,b*1e-3,alpha)
+            elif p==1:y=magnitude(q,speed*1e6,x*1e-3,alpha)
+            else:y=magnitude(q,speed*1e6,b*1e-3,x)
+            current=[speed,b,alpha][p]
+            graph.clear();graph.plot(x,y/1e-16,color="#c93636",lw=2)
+            graph.plot(current,F/1e-16,"o",color="#c93636")
+            graph.axvline(current,color="#777",ls="--",lw=1)
+            graph.set(xlim=(0,x[-1]),ylim=(0,max(.1,float(np.max(y/1e-16))*1.12)),
+                      xlabel=["v / (10⁶ m/s)","B / mT","α / °"][p],ylabel=r"$F_L$ / ($10^{-16}$ N)")
+            graph.grid(alpha=.25)
+            status.set_text(f"Betrag der Lorentzkraft: {F:.3e} N")
+            feedback.set_text("Verändere jeweils eine Größe und beobachte den Zusammenhang.",color="#333333")
+        else:
+            practice=mode[0]==1
+            u,w=task if practice else [NAMES.index(vr.value_selected),NAMES.index(br.value_selected)]
+            a,c=AXES[u],AXES[w]; F=force(np.sign(q),a,c)
+            show=solved[0] if practice else checks.get_status()[0]
+            elev,azim=ax.elev,ax.azim
+            ax.clear();ax.view_init(elev=elev,azim=azim)
+            # Unterschiedliche rein grafische Längen, damit auch parallele Pfeile sichtbar bleiben.
+            items=[(a,"#23834a","v",1.),(c,"#235fa8","B",.78)]
+            if show:items.append((F,"#c93636",r"$F_L$",1.))
+            for vec,color,label,length in items:
+                norm=np.linalg.norm(vec)
+                if norm==0:continue
+                z=vec/norm*length
+                ax.quiver(0,0,0,*z,color=color,linewidth=2.8,arrow_length_ratio=.14)
+                ax.text(*(z*1.12),label,color=color,fontsize=15)
+            ax.scatter([0],[0],[0],color="#333",s=20)
+            ax.set(xlim=(-1.25,1.25),ylim=(-1.25,1.25),zlim=(-1.25,1.25),xlabel="x",ylabel="y",zlabel="z")
+            ax.set_box_aspect((1,1,1))
+            ax.set_title("Mit der Maus drehen – Pfeile zeigen Richtungen")
+            suffix=(" | Kraft: "+NAMES[answer(q,u,w)]) if show else " | Kraft ausgeblendet"
+            status.set_text(hand+suffix)
+            if not practice:feedback.set_text("Daumen: v   ·   Zeigefinger: B   ·   Mittelfinger: Kraft",color="#333333")
         fig.canvas.draw_idle()
     def fresh(_=None):
         task[:]=rng.integers(0,6,size=2).tolist()
-        solved[0]=False;feedback.set_text("Bestimme die Richtung der Lorentzkraft.");draw()
-    def verify(_):
-        if modes.value_selected!="Üben":return
-        F=data()[3]; norm=np.linalg.norm(F)
-        correct=6 if norm<1e-28 else int(np.argmax(AXES@(F/norm)))
-        if ans.value_selected==NAMES[correct]:
-            solved[0]=True;feedback.set_text("Richtig! Die Lorentzkraft wird eingeblendet.",color="#23834a")
-        else:
-            feedback.set_text("Noch nicht richtig. Prüfe Ladungsvorzeichen und Handregel.",color="#c93636")
-        draw()
-    def switch(_):
-        feedback.set_text("")
-        if modes.value_selected=="Üben":fresh()
+        solved[0]=False;feedback.set_text("Bestimme die Richtung der Lorentzkraft.",color="#333333");draw()
+    def switch(j):
+        if busy[0]:return
+        mode[0]=j
+        if j==1:fresh()
         else:draw()
+    def verify(_):
+        if mode[0]!=1:return
+        correct=answer(PARTICLES[particle.value_selected],*task)
+        solved[0]=ans.value_selected==NAMES[correct]
+        feedback.set_text("Richtig! "+("Es wirkt keine Lorentzkraft." if correct==6 else "Die Kraft wird eingeblendet.") if solved[0] else "Noch nicht richtig. Prüfe Ladungsvorzeichen und Handregel.",color="#23834a" if solved[0] else "#c93636")
+        draw()
     def changed_particle(_):
-        solved[0]=False;feedback.set_text("");draw()
+        if busy[0]:return
+        solved[0]=False
+        if mode[0]==1:feedback.set_text("Bestimme die Richtung der Lorentzkraft.",color="#333333")
+        draw()
     def restore(_):
         busy[0]=True
+        particle.set_active(0);vr.set_active(0);br.set_active(2);plots.set_active(2)
         for s in sliders:s.reset()
-        particle.set_active(0);modes.set_active(0)
         if not checks.get_status()[0]:checks.set_active(0)
-        busy[0]=False;solved[0]=False;feedback.set_text("");ax.view_init(25,-55);draw()
+        busy[0]=False;mode[0]=0;solved[0]=False;ax.view_init(25,-55);draw()
+    for j,b in enumerate(buttons):b.on_clicked(lambda _,j=j:switch(j))
+    for widget in (vr,br,checks,plots):widget.on_clicked(draw)
     for s in sliders:s.on_changed(draw)
-    particle.on_clicked(changed_particle);modes.on_clicked(switch);checks.on_clicked(draw)
-    check.on_clicked(verify);new.on_clicked(fresh);reset.on_clicked(restore)
+    particle.on_clicked(changed_particle);check.on_clicked(verify);new.on_clicked(fresh);reset.on_clicked(restore)
     draw();plt.show()
 if __name__=="__main__":
     if "--test" in sys.argv:test()
