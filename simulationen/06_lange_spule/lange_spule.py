@@ -38,6 +38,52 @@ def section(X,Y,L,R):
     factor=MU0/(2*k*m)
     mask=(np.abs(X)<=L/2+.003)&(np.abs(np.abs(Y)-R)<.003)
     return np.ma.array(bx*factor,mask=mask),np.ma.array(by*factor,mask=mask)
+def flux_function(X,Y,L,R):
+    """Axisymmetric poloidal flux divided by 2*pi: psi = r*A_phi.
+    Its level curves are magnetic field lines in a meridional plane.
+    Current and winding number only scale psi, not its contour geometry."""
+    rho=np.abs(Y)
+    psi=np.zeros_like(X,dtype=float)
+    m,k=64,96
+    angle=(np.arange(k)+.5)*2*np.pi/k
+    c=np.cos(angle)
+    # Finite wire radius regularizes the vector potential near the winding.
+    a=.0007
+    for pos in -L/2+(np.arange(m)+.5)*L/m:
+        dist2=(X[...,None]-pos)**2+rho[...,None]**2+R**2-2*rho[...,None]*R*c+a*a
+        psi+=np.sum(R*c/np.sqrt(dist2),axis=-1)
+    return MU0*rho*psi/(2*k*m)
+
+def draw_flux(ax,X,Y,psi,direction):
+    # Positive levels in both half planes; no artificial breaks at the coil.
+    peak=float(np.max(psi))
+    if peak<=0:return
+    levels=peak*np.array([.008,.015,.028,.05,.085,.13,.20,.29,.40,.52,.65,.78,.90])
+    cs=ax.contour(X,Y,psi,levels=levels,colors=["#245d9b"],linewidths=.95,zorder=3)
+    # Contour orientation from psi: Bx=(1/r)*dpsi/dr, Br=-(1/r)*dpsi/dx.
+    dx=X[0,1]-X[0,0];dy=Y[1,0]-Y[0,0]
+    gy,gx=np.gradient(psi,dy,dx)
+    for paths in cs.allsegs:
+        for path in paths:
+            if len(path)<12:continue
+            ds=np.linalg.norm(np.diff(path,axis=0),axis=1)
+            arc=np.r_[0,np.cumsum(ds)]
+            if arc[-1]<.04:continue
+            for fraction in ([.3,.7] if arc[-1]>.22 else [.5]):
+                j=int(np.clip(np.searchsorted(arc,fraction*arc[-1]),2,len(path)-3))
+                p=path[j];tangent=path[j+2]-path[j-2]
+                ix=int(np.clip(round((p[0]-X[0,0])/dx),0,X.shape[1]-1))
+                iy=int(np.clip(round((p[1]-Y[0,0])/dy),0,Y.shape[0]-1))
+                if abs(p[1])<1e-8:continue
+                field=direction*np.sign(p[1])*np.array([gy[iy,ix],-gx[iy,ix]])
+                if np.dot(tangent,field)<0:tangent=-tangent
+                norm=np.linalg.norm(tangent)
+                if norm<1e-12:continue
+                v=tangent/norm*.008
+                ax.annotate("",xy=p+v/2,xytext=p-v/2,
+                            arrowprops=dict(arrowstyle="-|>",color="#245d9b",lw=.9,mutation_scale=9),
+                            zorder=4)
+
 def test():
     N,I,L,R=200,2,.2,.025
     b=ideal(N,I,L)
@@ -53,7 +99,11 @@ def test():
     bx,by=section(x,y,L,R)
     assert np.allclose(bx*N*I,axial(x,N,I,L,R),rtol=.02)
     assert np.allclose(by,0,atol=1e-10)
-    print("10 Modelltests bestanden")
+    xx,yy=np.meshgrid(np.linspace(-.1,.1,11),np.linspace(-.05,.05,11))
+    psi=flux_function(xx,yy,L,R)
+    assert np.allclose(psi,psi[::-1,:],atol=1e-15)
+    assert np.allclose(psi[5,:],0,atol=1e-15)
+    print("12 Modelltests bestanden")
 
 class GermanSlider(Slider):
     def _format(self,val):return de(val)
@@ -84,7 +134,7 @@ def main():
     plots=RadioButtons(fig.add_axes([.79,.11,.18,.19]),names)
     reset=Button(fig.add_axes([.79,.045,.18,.043]),"Zurücksetzen")
     fig.text(.035,.04,"Hallsonde auf der Achse mit der Maus verschieben.",fontsize=10)
-    gridx=np.linspace(-.30,.30,121);gridy=np.linspace(-.13,.13,65)
+    gridx=np.linspace(-.30,.30,241);gridy=np.linspace(-.13,.13,121)
     X,Y=np.meshgrid(gridx,gridy)
     cache={"key":None,"field":None}
     busy=False;dragging=False;dirty=False
@@ -114,12 +164,11 @@ def main():
             else:
                 key=(L,R)
                 if cache["key"]!=key:
-                    cache["field"]=section(X,Y,L,R);cache["key"]=key
-                bx,by=cache["field"]
-                ax.streamplot(gridx,gridy,np.sign(I)*bx,np.sign(I)*by,color="#245d9b",density=1.3,linewidth=.9,arrowsize=.8)
+                    cache["field"]=flux_function(X,Y,L,R);cache["key"]=key
+                draw_flux(ax,X,Y,cache["field"],np.sign(I))
         ax.add_patch(Rectangle((-L/2,-R),L,2*R,fill=False,edgecolor="#a66b35",lw=1.4,zorder=4))
         for p in np.linspace(-L/2,L/2,min(22,max(6,int(N/25)))):
-            for y,sgn in [(R,-1),(-R,1)]:
+            for y,sgn in [(R,1),(-R,-1)]:
                 ax.add_patch(Circle((p,y),.0032,facecolor="white",edgecolor="#a66b35",zorder=5))
                 ax.text(p,y,"⊙" if I*sgn>0 else "⊗" if I*sgn<0 else "–",
                         ha="center",va="center",fontsize=7,color="#875222",zorder=6)
