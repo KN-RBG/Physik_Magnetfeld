@@ -60,6 +60,9 @@ def main():
     feedback=fig.text(.32,.095,"",fontsize=11,wrap=True)
     formula=fig.text(.40,.11,r"$F_L=|q|\,v\,B\,\sin\alpha$",fontsize=17)
     mode=[0];task=[0,2];solved=[False];busy=[False];rng=np.random.default_rng()
+    def set_feedback(message,color="#333333"):
+        feedback.set_text(message)
+        feedback.set_color(color)
     def set_visibility():
         direction=mode[0]==0; practice=mode[0]==1; amount=mode[0]==2
         for widget in (vr,br,checks):widget.ax.set_visible(direction)
@@ -93,7 +96,7 @@ def main():
                       xlabel=["v / (10⁶ m/s)","B / mT","α / °"][p],ylabel=r"$F_L$ / ($10^{-16}$ N)")
             graph.grid(alpha=.25)
             status.set_text(f"Betrag der Lorentzkraft: {F:.3e} N")
-            feedback.set_text("Verändere jeweils eine Größe und beobachte den Zusammenhang.",color="#333333")
+            set_feedback("Verändere jeweils eine Größe und beobachte den Zusammenhang.","#333333")
         else:
             practice=mode[0]==1
             u,w=task if practice else [NAMES.index(vr.value_selected),NAMES.index(br.value_selected)]
@@ -116,11 +119,11 @@ def main():
             ax.set_title("Mit der Maus drehen – Pfeile zeigen Richtungen")
             suffix=(" | Kraft: "+NAMES[answer(q,u,w)]) if show else " | Kraft ausgeblendet"
             status.set_text(hand+suffix)
-            if not practice:feedback.set_text("Daumen: v   ·   Zeigefinger: B   ·   Mittelfinger: Kraft",color="#333333")
+            if not practice:set_feedback("Daumen: v   ·   Zeigefinger: B   ·   Mittelfinger: Kraft","#333333")
         fig.canvas.draw_idle()
     def fresh(_=None):
         task[:]=rng.integers(0,6,size=2).tolist()
-        solved[0]=False;feedback.set_text("Bestimme die Richtung der Lorentzkraft.",color="#333333");draw()
+        solved[0]=False;set_feedback("Bestimme die Richtung der Lorentzkraft.","#333333");draw()
     def switch(j):
         if busy[0]:return
         mode[0]=j
@@ -130,12 +133,12 @@ def main():
         if mode[0]!=1:return
         correct=answer(PARTICLES[particle.value_selected],*task)
         solved[0]=ans.value_selected==NAMES[correct]
-        feedback.set_text("Richtig! "+("Es wirkt keine Lorentzkraft." if correct==6 else "Die Kraft wird eingeblendet.") if solved[0] else "Noch nicht richtig. Prüfe Ladungsvorzeichen und Handregel.",color="#23834a" if solved[0] else "#c93636")
+        set_feedback("Richtig! "+("Es wirkt keine Lorentzkraft." if correct==6 else "Die Kraft wird eingeblendet.") if solved[0] else "Noch nicht richtig. Prüfe Ladungsvorzeichen und Handregel.","#23834a" if solved[0] else "#c93636")
         draw()
     def changed_particle(_):
         if busy[0]:return
         solved[0]=False
-        if mode[0]==1:feedback.set_text("Bestimme die Richtung der Lorentzkraft.",color="#333333")
+        if mode[0]==1:set_feedback("Bestimme die Richtung der Lorentzkraft.","#333333")
         draw()
     def restore(_):
         busy[0]=True
