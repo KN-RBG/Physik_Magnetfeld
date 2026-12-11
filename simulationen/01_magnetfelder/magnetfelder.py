@@ -4,6 +4,22 @@ Koordinaten in m, B in T. Magnet: idealisiertes Dipolmodell außerhalb des Körp
 """
 import numpy as np
 import matplotlib.pyplot as plt
+import matplotlib.ticker as mticker
+
+def de(value, digits=3):
+    return format(value, f'.{digits}g').replace('.', ',') if value == 0 or 0.001 <= abs(value) < 10000 else scientific_de(value, digits)
+
+def scientific_de(value, digits=3):
+    if value == 0: return '0'
+    mantissa, exponent = format(value, f'.{digits-1}e').split('e')
+    return mantissa.replace('.', ',') + ' · 10' + str(int(exponent)).translate(str.maketrans('-0123456789', '⁻⁰¹²³⁴⁵⁶⁷⁸⁹'))
+
+def german_ticks(axis):
+    for a in (axis.xaxis, axis.yaxis):
+        a.set_major_formatter(mticker.FuncFormatter(lambda x, pos: de(x)))
+    if hasattr(axis, 'zaxis'):
+        axis.zaxis.set_major_formatter(mticker.FuncFormatter(lambda x, pos: de(x)))
+
 from matplotlib.widgets import Slider, RadioButtons, CheckButtons, Button
 from matplotlib.patches import Rectangle, Circle, FancyArrowPatch
 
@@ -120,6 +136,9 @@ def main():
     ratio=Slider(fig.add_axes([.43,.18,.47,.025]),"Quelle 2 / Quelle 1",-1,1,valinit=1)
     dist=Slider(fig.add_axes([.43,.13,.47,.025]),"Abstand / Länge (m)",.75,2,valinit=1.2)
     turns=Slider(fig.add_axes([.43,.08,.47,.025]),"Windungen",2,20,valinit=8,valstep=1)
+    for slider in (I,ratio,dist,turns):
+        slider._format = lambda value: de(value)
+        slider.valtext.set_text(de(slider.val))
     reset=Button(fig.add_axes([.04,.025,.17,.055]),"Zurücksetzen")
     probe=[.8,.65]
     def args(): return radio.value_selected,I.val,ratio.val,dist.val,int(turns.val)
@@ -172,6 +191,7 @@ def main():
             update_probe(False)
         ax.set(xlim=(-1.6,1.6),ylim=(-1.6,1.6),aspect="equal",xlabel="x / m",ylabel="y / m")
         ax.set_title(("Querschnitt senkrecht zum Leiter" if mode in MODES[2:4] else "Längsschnitt / Symmetrieebene")+" – Kompass ziehen")
+        german_ticks(ax)
         ax.grid(alpha=.15)
         fig.canvas.draw_idle()
     def update_probe(refresh=True):
@@ -195,7 +215,7 @@ def main():
             dx,dy=.12*a/length,.12*b/length
             artists["south"].set_data([px-dx,px],[py-dy,py])
             artists["north"].set_positions((px,py),(px+dx,py+dy))
-        artists["label"].set_text(f"B = {length*1e6:.3g} µT" if good else "B = 0 / nicht definiert")
+        artists["label"].set_text(f"B = {de(length*1e6)} µT" if good else "B = 0 / nicht definiert")
         if refresh: fig.canvas.draw_idle()
     def click(event):
         if event.inaxes==ax and event.button==1 and artists and event.xdata is not None:
