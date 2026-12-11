@@ -5,7 +5,7 @@ Stand: 11.12.2026. Alle unten aufgeführten Inhalte sind geplant, noch nicht imp
 ## Physikalische Simulationen
 | Kapitel | Thema | HTML | Python |
 |---|---|---|---|
-| 2.1 | Magnetfelder und Feldlinien (Stabmagnete, Leiter, Spulen) | Offen | Offen |
+| 2.1 | Magnetfelder und Feldlinien (Stabmagnete, Leiter, Spulen) | Offen | Prototyp implementiert, Prüfung offen |
 | 2.2 | Lorentzkraft und Dreifingerregel | Offen | Offen |
 | 2.2 | Kräfte zwischen parallelen Leitern | Offen | Offen |
 | 2.3 | Kraft auf stromdurchflossene Leiter | Offen | Offen |
