@@ -87,7 +87,7 @@ def draw_flux(ax,X,Y,psi,direction):
 def test():
     N,I,L,R=200,2,.2,.025
     b=ideal(N,I,L)
-    assert np.isclose(b,4*np.pi*1e-4)
+    assert np.isclose(b,8*np.pi*1e-4)
     assert np.isclose(axial(0,N,I,L,R),b/np.sqrt(1+(2*R/L)**2))
     assert np.isclose(axial(.07,N,I,L,R),axial(-.07,N,I,L,R))
     assert axial(0,N,0,L,R)==0
