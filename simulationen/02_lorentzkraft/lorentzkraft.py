@@ -5,6 +5,22 @@ Test: python lorentzkraft.py --test
 import sys
 import numpy as np
 import matplotlib.pyplot as plt
+import matplotlib.ticker as mticker
+
+def de(value, digits=3):
+    return format(value, f'.{digits}g').replace('.', ',') if value == 0 or 0.001 <= abs(value) < 10000 else scientific_de(value, digits)
+
+def scientific_de(value, digits=3):
+    if value == 0: return '0'
+    mantissa, exponent = format(value, f'.{digits-1}e').split('e')
+    return mantissa.replace('.', ',') + ' · 10' + str(int(exponent)).translate(str.maketrans('-0123456789', '⁻⁰¹²³⁴⁵⁶⁷⁸⁹'))
+
+def german_ticks(axis):
+    for a in (axis.xaxis, axis.yaxis):
+        a.set_major_formatter(mticker.FuncFormatter(lambda x, pos: de(x)))
+    if hasattr(axis, 'zaxis'):
+        axis.zaxis.set_major_formatter(mticker.FuncFormatter(lambda x, pos: de(x)))
+
 from matplotlib.widgets import Slider, RadioButtons, Button, CheckButtons
 E=1.602176634e-19
 AXES=np.array([[1.,0,0],[-1.,0,0],[0,1.,0],[0,-1.,0],[0,0,1.],[0,0,-1.]])
@@ -64,6 +80,9 @@ def main():
     # Auch beim ersten Zeichnen keine Hintergrundkopien überlappender Widgets.
     for widget in (particle,vr,br,ans,checks,plots):
         if hasattr(widget,"_useblit"):widget._useblit=False
+    for slider in sliders:
+        slider._format = lambda value: de(value)
+        slider.valtext.set_text(de(slider.val))
     def set_feedback(message,color="#333333"):
         feedback.set_text(message)
         feedback.set_color(color)
@@ -106,6 +125,7 @@ def main():
             graph.axvline(current,color="#777",ls="--",lw=1)
             graph.set(xlim=(0,x[-1]),ylim=(0,max(.1,float(np.max(y/1e-16))*1.12)),
                       xlabel=["v / (10⁶ m/s)","B / mT","α / °"][p],ylabel=r"$F_L$ / ($10^{-16}$ N)")
+            german_ticks(graph)
             graph.grid(alpha=.25)
             # Gemeinsame physikalische Situation: v entlang x, B in xy-Ebene.
             theta=np.deg2rad(alpha)
@@ -122,7 +142,7 @@ def main():
             sketch.set_box_aspect((1,1,1));sketch.set_xticks([]);sketch.set_yticks([]);sketch.set_zticks([])
             sketch.set_title(f"Vektoren (α = {alpha:.0f}°)",fontsize=10,pad=2)
             sketch.scatter([0],[0],[0],s=15,color="#333")
-            status.set_text(f"Betrag der Lorentzkraft: {F:.3e} N")
+            status.set_text(f"Betrag der Lorentzkraft: {scientific_de(F)} N")
             set_feedback("Pfeile: je Größe eigener Maßstab. Verändere jeweils eine Größe.","#333333")
         else:
             practice=mode[0]==1
