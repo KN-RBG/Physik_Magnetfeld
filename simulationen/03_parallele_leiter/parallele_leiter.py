@@ -40,7 +40,7 @@ def main():
     graph=fig.add_axes([.65,.47,.30,.36])
     sliders=[GermanSlider(fig.add_axes([.43,.25-j*.053,.29,.026]),label,lo,hi,valinit=start,valstep=step)
              for j,(label,lo,hi,start,step) in enumerate([("I₁ / A",-20,20,10,.5),("I₂ / A",-20,20,10,.5),("Abstand d / cm",4,24,12,.5),("Leiterlänge l / m",.1,2,1,.1)])]
-    checks=CheckButtons(fig.add_axes([.035,.075,.22,.21]),["Resultierendes Feld","Einzelfelder","Kraftpfeile","Fremdfeld am Leiter"],[True,False,True,True])
+    checks=CheckButtons(fig.add_axes([.035,.065,.26,.23]),["Resultierendes Magnetfeld","Einzelfelder","Kraftpfeile","Magnetfeld des jeweils\nanderen Leiters"],[True,False,True,True])
     plots=RadioButtons(fig.add_axes([.79,.115,.18,.19]),["Kraft gegen I₁","Kraft gegen I₂","Kraft gegen d","Kraft gegen l"],active=2)
     reset=Button(fig.add_axes([.79,.055,.18,.045]),"Zurücksetzen")
     status=fig.text(.08,.89,"",fontsize=12,weight="bold")
