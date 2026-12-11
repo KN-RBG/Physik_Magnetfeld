@@ -6,7 +6,7 @@ Stand: 11.12.2026. Alle unten aufgeführten Inhalte sind geplant, noch nicht imp
 | Kapitel | Thema | HTML | Python |
 |---|---|---|---|
 | 2.1 | Magnetfelder und Feldlinien (Stabmagnete, Leiter, Spulen) | Vom Nutzer freigegeben | Nutzerfreigabe nach Layoutkorrektur |
-| 2.2 | Lorentzkraft und Dreifingerregel | Offen | Offen |
+| 2.2 | Lorentzkraft und Dreifingerregel | Offen | Prototyp implementiert; Prüfung offen |
 | 2.2 | Kräfte zwischen parallelen Leitern | Offen | Offen |
 | 2.3 | Kraft auf stromdurchflossene Leiter | Offen | Offen |
 | 2.4 | Hall-Effekt | Offen | Offen |
