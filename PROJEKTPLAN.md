@@ -9,7 +9,7 @@ Stand: 11.12.2026. Alle unten aufgeführten Inhalte sind geplant, noch nicht imp
 | 2.2 | Lorentzkraft und Dreifingerregel | Implementiert und im Portal mit QR-Code verlinkt; Praxistest offen | Überarbeitet, HTML-Umsetzung vom Nutzer beauftragt |
 | 2.2 | Kräfte zwischen parallelen Leitern | Implementiert; HTML-Modelltests bestanden, Browser-Praxistest offen | Python nach Nutzerfeedback überarbeitet |
 | 2.3 | Kraft auf stromdurchflossene Leiter | Implementiert, acht Modelltests bestanden; Browser-Praxistest offen | Implementiert; Modelltests und Praxistest offen |
-| 2.4 | Hall-Effekt | Offen | Offen |
+| 2.4 | Hall-Effekt | Offen | Implementiert; Modelltests und Praxistest offen |
 | 2.5 | Magnetfeld einer langen Spule | Offen | Offen |
 | 2.6 | Hysterese und Weiss’sche Bezirke | Offen | Offen |
 | 2.7 | Elektrisches Längsfeld | Offen | Offen |
