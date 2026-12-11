@@ -1,0 +1,65 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Magnetfelder und Feldlinien</title><style>
+*{box-sizing:border-box}body{font:16px system-ui,sans-serif;background:#f4f6f9;color:#203044;margin:0}main{max-width:1180px;margin:auto;padding:20px}a{color:#245d9b}h1{margin-bottom:4px}.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:20px;align-items:start}aside,section{background:white;border:1px solid #d5dce5;border-radius:8px;padding:16px}label{display:block;margin:12px 0}select,input[type=range],button{width:100%;font:inherit}select,button{padding:9px}button{background:#245d9b;color:white;border:0;border-radius:5px;cursor:pointer}output{float:right}input{accent-color:#245d9b}fieldset{border:0;padding:0;margin:20px 0}legend{font-weight:bold}.wrap{position:relative;max-width:740px;aspect-ratio:1;margin:auto}canvas{position:absolute;inset:0;width:100%;height:100%}#probe{touch-action:none;cursor:crosshair}small{line-height:1.6;color:#536478}#reading{font-weight:bold;min-height:1.5em}#view{font-weight:bold}@media(max-width:720px){.layout{grid-template-columns:1fr}section{grid-row:1}main{padding:10px}}
+</style></head><body><main><a href="../../index.html">← Magnetfeld</a> · <a href="https://kn-rbg.github.io/Physik_Simulationen/">Simulationsportal</a><h1>Magnetfelder und Feldlinien</h1><p>Kursstufe – Magnetfelder untersuchen und überlagern</p><div class="layout"><aside>
+<label>Anordnung<select id="mode"><option>Stabmagnet</option><option>Zwei Magnete</option><option>Gerader Leiter</option><option>Parallele Leiter</option><option>Leiterschleife</option><option>Spule</option></select></label>
+<label><span id="ilabel"></span><output id="io"></output><input id="i" type="range" min="-5" max="5" step=".1" value="2"></label>
+<label id="kr">Quelle 2 / Quelle 1<output id="ko"></output><input id="k" type="range" min="-1" max="1" step=".1" value="1"></label>
+<label id="dr"><span id="dlabel"></span><output id="do"></output><input id="d" type="range" min=".75" max="2" step=".05" value="1.2"></label>
+<label id="nr">Windungen<output id="no"></output><input id="n" type="range" min="2" max="20" step="1" value="8"></label>
+<fieldset><legend>Darstellung</legend><label><input id="lines" type="checkbox" checked> Feldlinien</label><label><input id="vectors" type="checkbox"> Feldvektoren</label><label id="er"><input id="individual" type="checkbox"> Einzelfelder</label><label><input id="compass" type="checkbox" checked> Kompass</label></fieldset>
+<button id="reset">Zurücksetzen</button><p><a href="magnetfelder.py" download>Python-Version herunterladen</a></p><small>Kompass anklicken oder ziehen. Regler aktualisieren das Feld beim Loslassen. PC empfohlen.</small></aside>
+<section><div id="view"></div><div id="reading" aria-live="polite"></div><div class="wrap"><canvas id="field" width="760" height="760"></canvas><canvas id="probe" width="760" height="760" aria-label="Magnetfeld und beweglicher Kompass"></canvas></div><small>Blau: resultierendes Feld; Orange/Grün: Einzelfelder. Feldvektoren zeigen die Richtung.</small></section></div>
+<p><small>Modelle wie in Python: ideale Dipole außerhalb des Magnetkörpers, unendlich lange Leiter und Biot–Savart-Integration für Kreisströme. Feldlinien sind Konturen der magnetischen Flussfunktion. Punkt/Kreuz: technische Stromrichtung aus/in die Ebene. Elektronenbewegung entgegengesetzt. Erdmagnetfeld nicht berücksichtigt.</small></p></main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),MU=4*Math.PI*1e-7,R=.36,M=121,L=1.6,H=2*L/(M-1),W=760,P=44,S=(W-2*P)/(2*L);
+const C=$("field").getContext("2d"),O=$("probe").getContext("2d"),px=x=>P+(x+L)*S,py=y=>P+(L-y)*S;
+const trig=Array.from({length:100},(_,j)=>[Math.cos(j*2*Math.PI/100),Math.sin(j*2*Math.PI/100)]);
+let cache=null,total=null,probe=[.8,.65],drag=false;
+function source(t,x,y,x0){
+ let dx=x-x0,r2=dx*dx+y*y;
+ if(t==="wire")return [-MU*y/(2*Math.PI*r2),MU*dx/(2*Math.PI*r2),-MU/(2*Math.PI)*Math.log(Math.max(Math.sqrt(r2),.012)),r2<.035**2];
+ if(t==="dipole"){let q=Math.max(r2,1e-15);return [2e-8*(3*dx*dx-q)/q**2.5,2e-8*3*dx*y/q**2.5,2e-8*y*y/Math.max(Math.sqrt(r2),.025)**3,Math.abs(dx)<.32&&Math.abs(y)<.13]}
+ let a=0,b=0,p=0;
+ for(let j=0;j<100;j++){let c=trig[j][0],s=trig[j][1],dy=y-R*c,dz=-R*s,rr=dx*dx+dy*dy+dz*dz,f=MU/200/Math.max(rr,1e-15)**1.5;
+ // MU/(4*pi) * 2*pi/100 = MU/200
+ a+=f*(-R*s*dz-R*c*dy);b+=f*R*c*dx;p+=R*c/Math.sqrt(Math.max(rr,.008**2))}
+ return [a,b,y*MU/200*p,dx*dx+(Math.abs(y)-R)**2<.025**2];
+}
+function geometry(){let mode=$("mode").selectedIndex,d=+$("d").value,n=+$("n").value;return {mode,d,n,type:mode<2?"dipole":mode<4?"wire":"loop",centers:mode===1||mode===3?[-d/2,d/2]:mode===5?Array.from({length:n},(_,j)=>-d/2+j*d/(n-1)):[0]}}
+function arrays(){return {a:new Float64Array(M*M),b:new Float64Array(M*M),p:new Float64Array(M*M)}}
+function grid(g){let key=JSON.stringify(g);if(cache&&cache.key===key)return cache;
+ let parts=g.centers.map(x0=>{let f=arrays();for(let j=0;j<M;j++)for(let i=0;i<M;i++){let k=j*M+i,[a,b,p,mask]=source(g.type,-L+i*H,-L+j*H,x0);f.a[k]=mask?NaN:a;f.b[k]=mask?NaN:b;f.p[k]=p}return f});return cache={key,parts,g}}
+function weights(g){let i=+$("i").value;return g.centers.map((_,j)=>i*(j===1&&(g.mode===1||g.mode===3)?+$("k").value:1))}
+function sum(parts,w){let f=arrays();for(let j=0;j<parts.length;j++)if(w[j]!==0)for(let k=0;k<M*M;k++){f.a[k]+=parts[j].a[k]*w[j];f.b[k]+=parts[j].b[k]*w[j];f.p[k]+=parts[j].p[k]*w[j]}return f}
+function arrow(ctx,x,y,dx,dy,color,size=6){let len=Math.hypot(dx,dy);if(!Number.isFinite(len)||len<1e-20)return;dx/=len;dy/=len;ctx.strokeStyle=color;ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x-dx*size,y-dy*size);ctx.lineTo(x+dx*size,y+dy*size);ctx.stroke();ctx.beginPath();ctx.moveTo(x+dx*size,y+dy*size);ctx.lineTo(x+dx*(size-5)-dy*3,y+dy*(size-5)+dx*3);ctx.lineTo(x+dx*(size-5)+dy*3,y+dy*(size-5)-dx*3);ctx.closePath();ctx.fill()}
+function contours(f,color,count=17){
+ let vals=Array.from(f.p).sort((a,b)=>a-b);if(vals.at(-1)-vals[0]<1e-18)return;
+ let levels=[...new Set(Array.from({length:count},(_,j)=>vals[Math.round((.045+.925*j/(count-1))*(vals.length-1))]))];
+ for(let lev of levels){C.strokeStyle=color;C.lineWidth=1.2;C.beginPath();let arrows=[];
+ for(let j=0;j<M-1;j++)for(let i=0;i<M-1;i++){
+ let ids=[j*M+i,j*M+i+1,(j+1)*M+i+1,(j+1)*M+i],v=ids.map(k=>f.p[k]),pts=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]],edges=[];
+ for(let e=0;e<4;e++){let q=(e+1)%4;if((v[e]>lev)!==(v[q]>lev)){let t=(lev-v[e])/(v[q]-v[e]);edges.push([pts[e][0]+t*(pts[q][0]-pts[e][0]),pts[e][1]+t*(pts[q][1]-pts[e][1])])}}
+ let pairs=edges.length===2?[[0,1]]:edges.length===4?(((v[0]>lev)===((v[0]+v[1]+v[2]+v[3])/4>lev))?[[0,1],[2,3]]:[[0,3],[1,2]]):[];
+ for(let [u,z] of pairs){let a=edges[u],b=edges[z],x=px(-L+a[0]*H),y=py(-L+a[1]*H),xx=px(-L+b[0]*H),yy=py(-L+b[1]*H);C.moveTo(x,y);C.lineTo(xx,yy);if((i*17+j*31)%43===0)arrows.push([(x+xx)/2,(y+yy)/2,f.a[ids[0]],-f.b[ids[0]]])}
+ }C.stroke();for(let a of arrows)arrow(C,...a,color,5);
+ }}
+function body(g,w){C.textAlign="center";C.textBaseline="middle";C.font="bold 13px system-ui";
+ for(let j=0;j<g.centers.length;j++){let x=g.centers[j],v=w[j];if(g.type==="dipole"){for(let side of [-1,1]){let north=side*v>0;C.fillStyle=v===0?"#888":north?"#cf4444":"#437bc1";C.fillRect(px(x+(side<0?-.32:0)),py(.13),.32*S,.26*S);C.fillStyle="white";C.fillText(v===0?"–":north?"N":"S",px(x+side*.16),py(0))}}
+ else for(let y of g.type==="wire"?[0]:[-R,R]){let sign=g.type==="wire"?v:v*Math.sign(y);C.beginPath();C.arc(px(x),py(y),(g.type==="wire"?.04:.025)*S,0,2*Math.PI);C.fillStyle="white";C.fill();C.strokeStyle="#222";C.stroke();C.fillStyle="#222";C.fillText(sign>0?"•":sign<0?"×":"–",px(x),py(y))}}
+}
+function labels(){let g=geometry();for(let id of ["i","k","d","n"])$(id+"o").textContent=Number($(id).value).toLocaleString("de-DE");$("ilabel").textContent=g.mode<2?"Magnetstärke (Modell)":"I / A";$("dlabel").textContent=g.mode===5?"Spulenlänge / m":"Abstand / m";$("kr").hidden=!(g.mode===1||g.mode===3);$("dr").hidden=!(g.mode===1||g.mode===3||g.mode===5);$("nr").hidden=g.mode!==5;$("er").hidden=g.centers.length<2;$("view").textContent=g.type==="wire"?"Querschnitt senkrecht zum Leiter":"Längsschnitt / Symmetrieebene"}
+function draw(){labels();let g=geometry(),parts=grid(g).parts,w=weights(g);total=sum(parts,w);C.clearRect(0,0,W,W);C.fillStyle="white";C.fillRect(0,0,W,W);C.lineWidth=1;C.font="12px system-ui";C.textAlign="center";C.textBaseline="top";
+ for(let x=-1.5;x<=1.51;x+=.5){C.strokeStyle="#e4e9ef";C.beginPath();C.moveTo(px(x),P);C.lineTo(px(x),W-P);C.moveTo(P,py(x));C.lineTo(W-P,py(x));C.stroke();C.fillStyle="#536478";C.fillText(x.toFixed(1),px(x),W-P+8);C.fillText(x.toFixed(1),P-22,py(x)-6)}
+ C.strokeStyle="#a5b0bd";C.strokeRect(P,P,W-2*P,W-2*P);C.fillStyle="#536478";C.fillText("x / m",W/2,W-17);C.fillText("y / m",24,15);C.save();C.beginPath();C.rect(P,P,W-2*P,W-2*P);C.clip();
+ if($("lines").checked)contours(total,"#245d9b");if($("individual").checked&&parts.length>1)parts.forEach((p,j)=>{if(w[j])contours(sum([p],[w[j]]),j%2?"#44966b":"#cb7330",7)});
+ if($("vectors").checked)for(let j=3;j<M;j+=6)for(let i=3;i<M;i+=6){let k=j*M+i;arrow(C,px(-L+i*H),py(-L+j*H),total.a[k],-total.b[k],"#777",6)}
+ body(g,w);C.restore();drawProbe()}
+function interpolate(a,x,y){let u=(x+L)/H,v=(y+L)/H,i=Math.max(0,Math.min(M-2,Math.floor(u))),j=Math.max(0,Math.min(M-2,Math.floor(v))),t=u-i,s=v-j,k=j*M+i;return (1-s)*((1-t)*a[k]+t*a[k+1])+s*((1-t)*a[k+M]+t*a[k+M+1])}
+function drawProbe(){O.clearRect(0,0,W,W);if(!$("compass").checked||!total){$("reading").textContent="";return}let [x,y]=probe,a=interpolate(total.a,x,y),b=interpolate(total.b,x,y),v=Math.hypot(a,b),X=px(x),Y=py(y);O.beginPath();O.arc(X,Y,.13*S,0,2*Math.PI);O.fillStyle="rgba(255,255,255,.92)";O.fill();O.strokeStyle="#555";O.stroke();if(Number.isFinite(v)&&v>1e-18){let dx=a/v*.115*S,dy=-b/v*.115*S;O.lineWidth=3;O.strokeStyle="#437bc1";O.beginPath();O.moveTo(X-dx,Y-dy);O.lineTo(X,Y);O.stroke();arrow(O,X+dx/2,Y+dy/2,dx,dy,"#cf4444",Math.hypot(dx,dy)/2);O.lineWidth=1;$("reading").textContent="B = "+(v*1e6).toLocaleString("de-DE",{maximumSignificantDigits:3})+" µT"}else $("reading").textContent=Number.isFinite(v)?"B = 0 µT":"B im Körper nicht definiert"}
+function move(e){let rect=$("probe").getBoundingClientRect(),x=((e.clientX-rect.left)*W/rect.width-P)/S-L,y=L-((e.clientY-rect.top)*W/rect.height-P)/S;probe=[Math.max(-L,Math.min(L,x)),Math.max(-L,Math.min(L,y))];drawProbe()}
+$("probe").addEventListener("pointerdown",e=>{if(!$("compass").checked)return;drag=true;$("probe").setPointerCapture(e.pointerId);move(e)});$("probe").addEventListener("pointermove",e=>{if(drag)move(e)});for(let ev of ["pointerup","pointercancel","lostpointercapture"])$("probe").addEventListener(ev,()=>drag=false);
+for(let id of ["i","k","d","n"]){$(id).addEventListener("input",labels);$(id).addEventListener("change",draw)}for(let id of ["mode","lines","vectors","individual"])$(id).addEventListener("change",draw);$("compass").addEventListener("change",drawProbe);
+$("reset").onclick=()=>{$("mode").selectedIndex=0;for(let [id,v] of Object.entries({i:2,k:1,d:1.2,n:8}))$(id).value=v;for(let id of ["lines","compass","vectors","individual"])$(id).checked=id==="lines"||id==="compass";probe=[.8,.65];draw()};
+draw();
+</script></body></html>
