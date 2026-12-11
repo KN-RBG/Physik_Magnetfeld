@@ -33,45 +33,57 @@ def test():
     print("Modelltests bestanden")
 def main():
     fig=plt.figure(figsize=(13,8))
-    fig.suptitle("Lorentzkraft und Dreifingerregel – Kursstufe",fontsize=17)
-    ax=fig.add_axes([.32,.19,.64,.65],projection="3d")
-    graph=fig.add_axes([.40,.48,.54,.34])
-    particle=RadioButtons(fig.add_axes([.035,.66,.23,.17]),list(PARTICLES))
-    fig.text(.035,.845,"Teilchenart",weight="bold")
+    fig.suptitle("Lorentzkraft und Dreifingerregel – Kursstufe",fontsize=17,y=.985)
+    ax=fig.add_axes([.32,.19,.64,.61],projection="3d")
+    graph=fig.add_axes([.63,.43,.32,.34])
+    sketch=fig.add_axes([.29,.40,.31,.40],projection="3d")
+    particle=RadioButtons(fig.add_axes([.035,.655,.23,.15]),list(PARTICLES))
+    fig.text(.035,.82,"Teilchenart",weight="bold")
     modes=["Dreifingerregel","Übungsmodus","Betrag der Lorentzkraft"]
-    buttons=[Button(fig.add_axes([.035+i*.315,.91,.30,.045]),m) for i,m in enumerate(modes)]
-    vr=RadioButtons(fig.add_axes([.035,.36,.105,.25]),NAMES[:6],active=0)
-    br=RadioButtons(fig.add_axes([.16,.36,.105,.25]),NAMES[:6],active=2)
+    buttons=[Button(fig.add_axes([.035+i*.315,.88,.30,.045]),m) for i,m in enumerate(modes)]
+    vr=RadioButtons(fig.add_axes([.035,.32,.105,.29]),NAMES[:6],active=0)
+    br=RadioButtons(fig.add_axes([.16,.32,.105,.29]),NAMES[:6],active=2)
     vl=fig.text(.035,.625,"Richtung v",color="#23834a",weight="bold")
     bl=fig.text(.16,.625,"Richtung B",color="#235fa8",weight="bold")
-    checks=CheckButtons(fig.add_axes([.035,.27,.23,.055]),["Kraft anzeigen"],[True])
-    ans=RadioButtons(fig.add_axes([.035,.31,.23,.30]),NAMES)
+    checks=CheckButtons(fig.add_axes([.035,.225,.23,.065]),["Kraft anzeigen"],[True])
+    ans=RadioButtons(fig.add_axes([.035,.32,.23,.29]),NAMES)
     al=fig.text(.035,.625,"Richtung der Kraft",weight="bold")
-    check=Button(fig.add_axes([.035,.235,.105,.047]),"Prüfen")
-    new=Button(fig.add_axes([.15,.235,.115,.047]),"Neue Aufgabe")
+    check=Button(fig.add_axes([.035,.245,.105,.047]),"Prüfen")
+    new=Button(fig.add_axes([.15,.245,.115,.047]),"Neue Aufgabe")
     reset=Button(fig.add_axes([.035,.035,.23,.055]),"Zurücksetzen")
     specs=[("v / (10⁶ m/s)",0,5,2,.1),("B / mT",0,10,3,.1),("Winkel α / °",0,180,90,1)]
-    sliders=[Slider(fig.add_axes([.52,.34-i*.07,.39,.027]),label,lo,hi,valinit=val,valstep=step)
+    sliders=[Slider(fig.add_axes([.52,.29-i*.065,.39,.027]),label,lo,hi,valinit=val,valstep=step)
              for i,(label,lo,hi,val,step) in enumerate(specs)]
     plotnames=["F gegen v","F gegen B","F gegen α"]
     plots=RadioButtons(fig.add_axes([.035,.40,.23,.17]),plotnames,active=2)
     pl=fig.text(.035,.59,"Diagramm",weight="bold")
-    status=fig.text(.32,.865,"",fontsize=11)
-    feedback=fig.text(.32,.095,"",fontsize=11,wrap=True)
-    formula=fig.text(.40,.11,r"$F_L=|q|\,v\,B\,\sin\alpha$",fontsize=17)
+    status=fig.text(.32,.835,"",fontsize=11)
+    feedback=fig.text(.32,.12,"",fontsize=11,wrap=True)
+    formula=fig.text(.40,.075,r"$F_L=|q|\,v\,B\,\sin\alpha$",fontsize=17)
     mode=[0];task=[0,2];solved=[False];busy=[False];rng=np.random.default_rng()
+    # Auch beim ersten Zeichnen keine Hintergrundkopien überlappender Widgets.
+    for widget in (particle,vr,br,ans,checks,plots):
+        if hasattr(widget,"_useblit"):widget._useblit=False
     def set_feedback(message,color="#333333"):
         feedback.set_text(message)
         feedback.set_color(color)
+    def visible(widget, show):
+        widget.ax.set_visible(show)
+        # RadioButtons.set_active selects an option; use eventson for inactive widgets.
+        widget.eventson=show
+        widget.active=show
+        # Blitting-Caches überlappender Widgets nicht wiederverwenden.
+        if hasattr(widget,"_useblit"):widget._useblit=False
+        widget.ax.set_zorder(2 if show else -2)
     def set_visibility():
         direction=mode[0]==0; practice=mode[0]==1; amount=mode[0]==2
-        for widget in (vr,br,checks):widget.ax.set_visible(direction)
+        for widget in (vr,br,checks):visible(widget,direction)
         for t in (vl,bl):t.set_visible(direction)
-        for widget in (ans,check,new):widget.ax.set_visible(practice)
+        for widget in (ans,check,new):visible(widget,practice)
         al.set_visible(practice)
-        for widget in [plots,*sliders]:widget.ax.set_visible(amount)
+        for widget in [plots,*sliders]:visible(widget,amount)
         pl.set_visible(amount);formula.set_visible(amount)
-        ax.set_visible(not amount);graph.set_visible(amount)
+        ax.set_visible(not amount);graph.set_visible(amount);sketch.set_visible(amount)
         for j,b in enumerate(buttons):
             b.color="#cbdff5" if j==mode[0] else "#eeeeee"
             b.hovercolor="#dce8f4";b.ax.set_facecolor(b.color)
@@ -95,6 +107,21 @@ def main():
             graph.set(xlim=(0,x[-1]),ylim=(0,max(.1,float(np.max(y/1e-16))*1.12)),
                       xlabel=["v / (10⁶ m/s)","B / mT","α / °"][p],ylabel=r"$F_L$ / ($10^{-16}$ N)")
             graph.grid(alpha=.25)
+            # Gemeinsame physikalische Situation: v entlang x, B in xy-Ebene.
+            theta=np.deg2rad(alpha)
+            vvec=np.array([speed/5,0.,0.])
+            bvec=(b/10)*np.array([np.cos(theta),np.sin(theta),0.])
+            fvec=force(q,vvec,bvec)/(2*E)
+            elev,azim=sketch.elev,sketch.azim
+            sketch.clear();sketch.view_init(elev=elev,azim=azim)
+            for vec,color,label in [(vvec,"#23834a","v"),(bvec,"#235fa8","B"),(fvec,"#c93636",r"$F_L$")]:
+                if np.linalg.norm(vec)<1e-12:continue
+                sketch.quiver(0,0,0,*vec,color=color,linewidth=2.5,arrow_length_ratio=.18)
+                sketch.text(*(vec*1.1),label,color=color,fontsize=12)
+            sketch.set(xlim=(-1.1,1.1),ylim=(-1.1,1.1),zlim=(-1.1,1.1),xlabel="x",ylabel="y",zlabel="z")
+            sketch.set_box_aspect((1,1,1));sketch.set_xticks([]);sketch.set_yticks([]);sketch.set_zticks([])
+            sketch.set_title(f"Vektoren (α = {alpha:.0f}°)\nJe Größe eigener Maßstab",fontsize=10)
+            sketch.scatter([0],[0],[0],s=15,color="#333")
             status.set_text(f"Betrag der Lorentzkraft: {F:.3e} N")
             set_feedback("Verändere jeweils eine Größe und beobachte den Zusammenhang.","#333333")
         else:
