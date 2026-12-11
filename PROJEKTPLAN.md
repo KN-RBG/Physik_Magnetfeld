@@ -5,7 +5,7 @@ Stand: 11.12.2026. Alle unten aufgeführten Inhalte sind geplant, noch nicht imp
 ## Physikalische Simulationen
 | Kapitel | Thema | HTML | Python |
 |---|---|---|---|
-| 2.1 | Magnetfelder und Feldlinien (Stabmagnete, Leiter, Spulen) | Implementiert; Modelltests bestanden, Browser-Praxistest offen | Nutzerfreigabe nach Layoutkorrektur |
+| 2.1 | Magnetfelder und Feldlinien (Stabmagnete, Leiter, Spulen) | Vom Nutzer freigegeben | Nutzerfreigabe nach Layoutkorrektur |
 | 2.2 | Lorentzkraft und Dreifingerregel | Offen | Offen |
 | 2.2 | Kräfte zwischen parallelen Leitern | Offen | Offen |
 | 2.3 | Kraft auf stromdurchflossene Leiter | Offen | Offen |
@@ -53,7 +53,7 @@ Deutschsprachige Oberfläche, Kursstufe, HTML und bei normalen Simulationen Pyth
 - [ ] Projektzentrale aktualisieren
 
 ## Nächster Schritt
-Normale Simulation Magnetfelder und Feldlinien (Python und HTML); danach Pilotversuch Fadenstrahlrohr mit wiederverwendbarem Netzgerät.
+Lorentzkraft und Dreifingerregel (Python und HTML); danach weitere normale Simulationen und parallel Pilotversuch Fadenstrahlrohr mit wiederverwendbarem Netzgerät.
 
 ## Abnahme je Simulation
 Fachliche Prüfung, Grenzfälle, Bedienbarkeit, Vergleich HTML/Python, Veröffentlichung und Portalverlinkung dokumentieren. Keine Aufgabe als erledigt markieren, bevor sie geprüft ist.
