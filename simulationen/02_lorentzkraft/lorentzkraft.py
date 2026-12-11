@@ -36,7 +36,7 @@ def main():
     fig.suptitle("Lorentzkraft und Dreifingerregel – Kursstufe",fontsize=17,y=.985)
     ax=fig.add_axes([.32,.19,.64,.61],projection="3d")
     graph=fig.add_axes([.63,.43,.32,.34])
-    sketch=fig.add_axes([.29,.40,.31,.40],projection="3d")
+    sketch=fig.add_axes([.29,.40,.31,.34],projection="3d")
     particle=RadioButtons(fig.add_axes([.035,.655,.23,.15]),list(PARTICLES))
     fig.text(.035,.82,"Teilchenart",weight="bold")
     modes=["Dreifingerregel","Übungsmodus","Betrag der Lorentzkraft"]
@@ -120,10 +120,10 @@ def main():
                 sketch.text(*(vec*1.1),label,color=color,fontsize=12)
             sketch.set(xlim=(-1.1,1.1),ylim=(-1.1,1.1),zlim=(-1.1,1.1),xlabel="x",ylabel="y",zlabel="z")
             sketch.set_box_aspect((1,1,1));sketch.set_xticks([]);sketch.set_yticks([]);sketch.set_zticks([])
-            sketch.set_title(f"Vektoren (α = {alpha:.0f}°)\nJe Größe eigener Maßstab",fontsize=10)
+            sketch.set_title(f"Vektoren (α = {alpha:.0f}°)",fontsize=10,pad=2)
             sketch.scatter([0],[0],[0],s=15,color="#333")
             status.set_text(f"Betrag der Lorentzkraft: {F:.3e} N")
-            set_feedback("Verändere jeweils eine Größe und beobachte den Zusammenhang.","#333333")
+            set_feedback("Pfeile: je Größe eigener Maßstab. Verändere jeweils eine Größe.","#333333")
         else:
             practice=mode[0]==1
             u,w=task if practice else [NAMES.index(vr.value_selected),NAMES.index(br.value_selected)]
