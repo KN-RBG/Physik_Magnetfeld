@@ -34,18 +34,18 @@ class GermanSlider(Slider):
     def _format(self,val):
         return de(val)
 def main():
-    fig=plt.figure(figsize=(14,8))
+    fig=plt.figure(figsize=(15,9))
     fig.suptitle("Kräfte zwischen parallelen Leitern – Kursstufe",fontsize=18,y=.98)
-    ax=fig.add_axes([.08,.32,.49,.55])
-    graph=fig.add_axes([.65,.43,.30,.40])
-    sliders=[GermanSlider(fig.add_axes([.30,.235-j*.052,.40,.026]),label,lo,hi,valinit=start,valstep=step)
+    ax=fig.add_axes([.08,.36,.48,.49])
+    graph=fig.add_axes([.65,.47,.30,.36])
+    sliders=[GermanSlider(fig.add_axes([.43,.25-j*.053,.29,.026]),label,lo,hi,valinit=start,valstep=step)
              for j,(label,lo,hi,start,step) in enumerate([("I₁ / A",-20,20,10,.5),("I₂ / A",-20,20,10,.5),("Abstand d / cm",4,24,12,.5),("Leiterlänge l / m",.1,2,1,.1)])]
-    checks=CheckButtons(fig.add_axes([.025,.035,.23,.22]),["Resultierendes Feld","Einzelfelder","Kraftpfeile","Fremdfeld am Leiter"],[True,False,True,True])
-    plots=RadioButtons(fig.add_axes([.79,.12,.19,.23]),["Kraft gegen I₁","Kraft gegen I₂","Kraft gegen d","Kraft gegen l"],active=2)
-    reset=Button(fig.add_axes([.79,.035,.19,.05]),"Zurücksetzen")
-    status=fig.text(.08,.90,"",fontsize=12,weight="bold")
-    note=fig.text(.65,.365,"",fontsize=10)
-    fig.text(.08,.012,"⊙ / ⊗: technische Stromrichtung aus / in die Ebene. Elektronen bewegen sich entgegengesetzt.",fontsize=10)
+    checks=CheckButtons(fig.add_axes([.035,.075,.22,.21]),["Resultierendes Feld","Einzelfelder","Kraftpfeile","Fremdfeld am Leiter"],[True,False,True,True])
+    plots=RadioButtons(fig.add_axes([.79,.115,.18,.19]),["Kraft gegen I₁","Kraft gegen I₂","Kraft gegen d","Kraft gegen l"],active=2)
+    reset=Button(fig.add_axes([.79,.055,.18,.045]),"Zurücksetzen")
+    status=fig.text(.08,.89,"",fontsize=12,weight="bold")
+    note=fig.text(.65,.355,"",fontsize=10,va="top")
+    fig.text(.035,.018,"⊙ / ⊗: technische Stromrichtung aus / in die Ebene. Elektronen bewegen sich entgegengesetzt.",fontsize=10)
     g=np.linspace(-.19,.19,151); X,Y=np.meshgrid(g,g)
     busy=[False]; dirty=[False]
     def contours(psi,color):
