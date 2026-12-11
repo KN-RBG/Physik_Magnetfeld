@@ -10,3 +10,7 @@ Drei Betriebsarten:
 Kraft: F = q (v × B). Linke Hand für negative Ladungen, rechte Hand für positive Ladungen. Pfeillängen dienen nur der Richtungsdarstellung; die tatsächliche Kraft wird im Betragsmodus berechnet.
 
 Status: Version 2 implementiert, praktische und grafische Prüfung ausstehend. HTML folgt nach Python-Freigabe.
+
+## HTML-Version
+
+Drei Modi wie in Python, drehbare Canvas-Vektoransicht, Kraftdiagramme, Dezimalkomma und hochgestellte Zehnerpotenzen. QR-Code und Portaleintrag vorhanden. Browser-Praxistest offen.
