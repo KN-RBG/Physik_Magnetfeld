@@ -15,3 +15,7 @@ Stabmagnete: idealisierte Punktdipole, Innenbereich ausgeblendet. Gerade Leiter:
 Feldlinien werden als Konturen magnetischer Flussfunktionen dargestellt, mit Richtungspfeilen anhand des lokalen Feldvektors. Stabmagnet-Innenbereiche bleiben verdeckt. Konturen können am Bildrand oder an verdeckten Körpern enden. Feldberechnungen werden pro Geometrie zwischengespeichert. Slider aktualisieren das Feld beim Loslassen; Kompassbewegungen ändern nur die Kompassobjekte und den Messwert.
 
 Status: Überarbeitung nach erstem Nutzertest implementiert; erneuter praktischer Test und grafische Abnahme noch offen. HTML-Version geplant.
+
+## HTML-Version
+
+`index.html` ist eine eigenständige Canvas-Anwendung ohne externe Bibliotheken. Gleiche Modellgleichungen, Flusskonturen per Marching Squares, getrennte Kompassebene. Drei numerische Referenztests, sechs Zeichenroutinen mit simuliertem Canvas und Nullstromtest bestanden. Visueller Browser-Praxistest offen. Python-Version vom Nutzer freigegeben; Reset-Layout korrigiert.
