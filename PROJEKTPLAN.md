@@ -47,7 +47,8 @@ Zunächst generische Geräte, später anhand eigener Gerätefotos. Realistische 
 Deutschsprachige Oberfläche, Kursstufe, HTML und bei normalen Simulationen Python. Start/Pause/Reset soweit sinnvoll, Parameterregler, zuschaltbare Vektoren und Diagramme. Elektronenstrom und technische Stromrichtung klar unterscheiden. Gemeinsame physikalische Modelle, dokumentierte Annahmen und Referenztests für beide Implementierungen. Virtuelle Experimente: Modellansicht, Messwertaufnahme, optionales Messrauschen und CSV-Export. QR-Codes nach Veröffentlichung.
 
 ## Veröffentlichung
-- [ ] GitHub Pages aktivieren und prüfen
+- [x] GitHub Pages aktivieren (durch Nutzer bestätigt)
+- [ ] Öffentliche Startseite prüfen
 - [ ] Bestehendes Portal Physik_Simulationen verlinken
 - [ ] Projektzentrale aktualisieren
 
