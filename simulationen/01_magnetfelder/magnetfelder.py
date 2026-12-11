@@ -116,11 +116,11 @@ def main():
     grid=np.linspace(-1.6,1.6,121); X,Y=np.meshgrid(grid,grid)
     radio=RadioButtons(fig.add_axes([.02,.52,.24,.34]),MODES)
     checks=CheckButtons(fig.add_axes([.02,.30,.24,.19]),["Feldlinien","Feldvektoren","Einzelfelder","Kompass"],[True,False,False,True])
-    I=Slider(fig.add_axes([.31,.23,.59,.025]),"I / A bzw. Magnetstärke",-5,5,valinit=2)
-    ratio=Slider(fig.add_axes([.31,.18,.59,.025]),"Quelle 2 / Quelle 1",-1,1,valinit=1)
-    dist=Slider(fig.add_axes([.31,.13,.59,.025]),"Abstand / Länge (m)",.75,2,valinit=1.2)
-    turns=Slider(fig.add_axes([.31,.08,.59,.025]),"Windungen",2,20,valinit=8,valstep=1)
-    reset=Button(fig.add_axes([.04,.10,.17,.055]),"Zurücksetzen")
+    I=Slider(fig.add_axes([.43,.23,.47,.025]),"I / A bzw. Magnetstärke",-5,5,valinit=2)
+    ratio=Slider(fig.add_axes([.43,.18,.47,.025]),"Quelle 2 / Quelle 1",-1,1,valinit=1)
+    dist=Slider(fig.add_axes([.43,.13,.47,.025]),"Abstand / Länge (m)",.75,2,valinit=1.2)
+    turns=Slider(fig.add_axes([.43,.08,.47,.025]),"Windungen",2,20,valinit=8,valstep=1)
+    reset=Button(fig.add_axes([.04,.025,.17,.055]),"Zurücksetzen")
     probe=[.8,.65]
     def args(): return radio.value_selected,I.val,ratio.val,dist.val,int(turns.val)
     cache={}
