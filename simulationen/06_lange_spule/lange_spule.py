@@ -249,7 +249,13 @@ def main():
             if not on:checks.set_active(k)
         busy=False;dirty=False;draw()
     for s in sliders:s.on_changed(change)
-    modes.on_clicked(draw);checks.on_clicked(draw);plots.on_clicked(draw);reset.on_clicked(restore)
+    def change_model(_):
+        nonlocal dirty
+        if modes.value_selected == "Endliche Luftspule":
+            sliders[4].set_val(0)  # log10(mu_r) = 0 entspricht mu_r = 1
+        dirty=False
+        draw()
+    modes.on_clicked(change_model);checks.on_clicked(draw);plots.on_clicked(draw);reset.on_clicked(restore)
     fig.canvas.mpl_connect("button_press_event",press)
     fig.canvas.mpl_connect("motion_notify_event",move)
     fig.canvas.mpl_connect("button_release_event",release)
