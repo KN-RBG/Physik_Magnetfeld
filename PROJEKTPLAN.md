@@ -11,7 +11,7 @@ Stand: 11.12.2026. Alle unten aufgeführten Inhalte sind geplant, noch nicht imp
 | 2.3 | Kraft auf stromdurchflossene Leiter | Implementiert, acht Modelltests bestanden; Browser-Praxistest offen | Implementiert; Modelltests und Praxistest offen |
 | 2.4 | Hall-Effekt | Implementiert, elf Modelltests bestanden; Browser-Praxistest offen | Überarbeitet, elf Modelltests enthalten; Praxistest offen |
 | 2.5 | Magnetfeld einer langen Spule | Implementiert; zehn Modelltests bestanden; Browser-Praxistest offen | Überarbeitet: Flusskonturen, μᵣ-Reset; zwölf Modelltests enthalten |
-| 2.6 | Hysterese und Weiss’sche Bezirke | Offen | Offen |
+| 2.6 | Hysterese und Weiss’sche Bezirke | Offen | Implementiert; neun Modelltests enthalten; Praxistest offen |
 | 2.7 | Elektrisches Längsfeld | Offen | Offen |
 | 2.7 | Elektrisches Querfeld | Offen | Offen |
 | 2.7 | Braun’sche Röhre | Offen | Offen |
