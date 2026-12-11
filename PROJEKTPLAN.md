@@ -57,3 +57,11 @@ Lorentzkraft und Dreifingerregel (Python und HTML); danach weitere normale Simul
 
 ## Abnahme je Simulation
 Fachliche Prüfung, Grenzfälle, Bedienbarkeit, Vergleich HTML/Python, Veröffentlichung und Portalverlinkung dokumentieren. Keine Aufgabe als erledigt markieren, bevor sie geprüft ist.
+
+## Verbindlicher Standard für Zahlenanzeigen
+
+- Dezimalkomma in allen sichtbaren Zahlen (Regler, Messwerte, Achsen, Tabellen, Eingabefelder).
+- Wissenschaftliche Schreibweise als Mantisse · 10 mit hochgestelltem Exponenten, niemals e-Notation in der Benutzeroberfläche.
+- Geeignete SI-Vorsilben bevorzugen, z. B. mT, µT, nC.
+- Interne Berechnungen und technische Datenformate behalten ihre numerische Syntax. Eingabefelder akzeptieren Komma und möglichst auch Punkt.
+- Bei der Freigabe prüfen, dass auch dynamisch aktualisierte Werte korrekt formatiert sind.
