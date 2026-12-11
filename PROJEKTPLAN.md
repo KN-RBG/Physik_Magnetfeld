@@ -1,0 +1,58 @@
+# Projektplan – Magnetfeld (Kursstufe)
+
+Stand: 11.12.2026. Alle unten aufgeführten Inhalte sind geplant, noch nicht implementiert.
+
+## Physikalische Simulationen
+| Kapitel | Thema | HTML | Python |
+|---|---|---|---|
+| 2.1 | Magnetfelder und Feldlinien (Stabmagnete, Leiter, Spulen) | Offen | Offen |
+| 2.2 | Lorentzkraft und Dreifingerregel | Offen | Offen |
+| 2.2 | Kräfte zwischen parallelen Leitern | Offen | Offen |
+| 2.3 | Kraft auf stromdurchflossene Leiter | Offen | Offen |
+| 2.4 | Hall-Effekt | Offen | Offen |
+| 2.5 | Magnetfeld einer langen Spule | Offen | Offen |
+| 2.6 | Hysterese und Weiss’sche Bezirke | Offen | Offen |
+| 2.7 | Elektrisches Längsfeld | Offen | Offen |
+| 2.7 | Elektrisches Querfeld | Offen | Offen |
+| 2.7 | Braun’sche Röhre | Offen | Offen |
+| 2.7 | Kreis- und Schraubenbahnen | Offen | Offen |
+| 2.7 | Fadenstrahlrohr und e/m | Offen | Offen |
+| 2.7 | Magnetische Flasche | Offen | Offen |
+| 2.7 | Wien’sches Filter | Offen | Offen |
+| 2.7 | Massenspektrometer | Offen | Offen |
+| 2.7 | Zyklotron | Offen | Offen |
+| 2.7 | Experimentierbaukasten für Teilchen in Feldern | Offen | Offen |
+| 2.8 | Überlagerung von Feldern | Offen | Offen |
+
+## Virtuelle Experimente
+- [ ] Fadenstrahlrohr (Pilotprojekt)
+- [ ] Kraft auf stromdurchflossenen Leiter
+- [ ] Hall-Effekt
+- [ ] Lange Spule mit verschiebbarer Hallsonde
+- [ ] Braun’sche Röhre
+- [ ] Hysterese
+- [ ] Parallele Leiter
+
+## Gerätebibliothek
+- [ ] Regelbares Labornetzgerät
+- [ ] Multimeter
+- [ ] CASSY-Messsystem
+- [ ] Spulen und Helmholtzspulen
+- [ ] Hallsonden
+- [ ] Elektronenröhren
+
+Zunächst generische Geräte, später anhand eigener Gerätefotos. Realistische 2D-Darstellung als erster Schritt; 3D nach Bedarf.
+
+## Standards
+Deutschsprachige Oberfläche, Kursstufe, HTML und bei normalen Simulationen Python. Start/Pause/Reset soweit sinnvoll, Parameterregler, zuschaltbare Vektoren und Diagramme. Elektronenstrom und technische Stromrichtung klar unterscheiden. Gemeinsame physikalische Modelle, dokumentierte Annahmen und Referenztests für beide Implementierungen. Virtuelle Experimente: Modellansicht, Messwertaufnahme, optionales Messrauschen und CSV-Export. QR-Codes nach Veröffentlichung.
+
+## Veröffentlichung
+- [ ] GitHub Pages aktivieren und prüfen
+- [ ] Bestehendes Portal Physik_Simulationen verlinken
+- [ ] Projektzentrale aktualisieren
+
+## Nächster Schritt
+Normale Simulation Magnetfelder und Feldlinien (Python und HTML); danach Pilotversuch Fadenstrahlrohr mit wiederverwendbarem Netzgerät.
+
+## Abnahme je Simulation
+Fachliche Prüfung, Grenzfälle, Bedienbarkeit, Vergleich HTML/Python, Veröffentlichung und Portalverlinkung dokumentieren. Keine Aufgabe als erledigt markieren, bevor sie geprüft ist.
