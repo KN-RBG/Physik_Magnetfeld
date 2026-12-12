@@ -73,10 +73,10 @@ def main():
     particles=RadioButtons(fig.add_axes([.035,.195,.23,.115]),list(PARTICLES))
     checks=CheckButtons(fig.add_axes([.035,.085,.23,.10]),["Elektrisches Feld","Geschwindigkeit v","Elektrische Kraft F"],[True,True,True])
     fig.text(.31,.32,"Versuchsparameter",weight="bold")
-    specs=[("Spannung U / V",-1000,1000,-100,10),("Plattenabstand d / cm",2,20,5,.5),("Anfangsgeschw. v₀ / km/s",0,2000,0,20)]
+    specs=[("Spannung U / V",-1000,1000,-100,10),("Plattenabstand d / cm",2,20,5,.5),("Anfangsgeschw. v₀ / km/s",0,2000,0,20),("Startposition x₀ / % von d",0.5,99.5,5,.5)]
     sliders=[]
     for j,(name,lo,hi,start,step) in enumerate(specs):
-        y=.27-j*.057
+        y=.27-j*.044
         fig.text(.30,y+.014,name,fontsize=10,va="center")
         sliders.append(GermanSlider(fig.add_axes([.49,y,.22,.025]),"",lo,hi,valinit=start,valstep=step))
     fig.text(.77,.32,"Diagramm / Steuerung",weight="bold")
@@ -88,9 +88,9 @@ def main():
     fig.text(.035,.022,"U = Potential links − Potential rechts. Ideales homogenes Feld; klassische Mechanik, Randfelder vernachlässigt. Animation in Zeitlupe.",fontsize=10)
     state={"fraction":0.,"running":False,"busy":False}
     def params():
-        U,dc,vk=[s.val for s in sliders]
+        U,dc,vk,xpct=[s.val for s in sliders]
         q,m=PARTICLES[particles.value_selected]
-        d=dc/100;v0=vk*1000;x0=.05*d
+        d=dc/100;v0=vk*1000;x0=xpct/100*d
         a=acceleration(q,m,U,d)
         end=hit_time(x0,v0,a,d)
         # A stationary particle has no finite transit time.
@@ -131,7 +131,9 @@ def main():
         if showF and a:arrow(px,-.085,.22*np.sign(a),"#c93636","F")
         ax.annotate("",xy=(0,-.31),xytext=(1,-.31),arrowprops=dict(arrowstyle="<->",color="#555"))
         ax.text(.5,-.35,"d = "+de(d*100)+" cm",ha="center",fontsize=10)
-        ax.set_title("Bewegung parallel oder antiparallel zum elektrischen Feld",fontsize=11)
+        ax.set_title("Startposition durch Klicken oder Ziehen auf der Feldachse wählen",fontsize=11)
+        ax.plot(x0/d,0,marker="|",ms=22,mew=1.5,color="#888",zorder=3)
+        ax.text(x0/d,-.17,"x₀",ha="center",color="#666",fontsize=10)
         graph.clear()
         ts=np.linspace(0,T,401);xs,vs=trajectory(ts,x0,v0,a)
         p=names.index(plots.value_selected)
@@ -153,7 +155,7 @@ def main():
         for axis in (graph.xaxis,graph.yaxis):
             axis.set_major_formatter(FuncFormatter(lambda v,p:de(v,3)))
         status.set_text("E = "+de(U/d/1000)+" kV/m     |     v = "+de(v/1000,1)+" km/s     |     Eₖᵢₙ = "+de(Ek/ELEM,2)+" eV")
-        info.set_text("a = "+sci(a)+" m/s²   |   F = "+sci(q*U/d)+" N")
+        info.set_text("x₀ = "+de(x0*100)+" cm   |   a = "+sci(a)+" m/s²   |   F = "+sci(q*U/d)+" N")
         note.set_text("Platte erreicht." if state["fraction"]>=1 and np.isfinite(end) else "Teilchen ruht." if not np.isfinite(end) else "Zeit: "+de(t*factor)+" / "+de(T*factor)+" "+unit)
         fig.canvas.draw_idle()
     def change(_=None):
@@ -177,6 +179,22 @@ def main():
         for j,on in enumerate(checks.get_status()):
             if not on:checks.set_active(j)
         state["busy"]=False;change()
+    dragging=False
+    def position(event):
+        if event.inaxes==ax and event.xdata is not None:
+            sliders[3].set_val(np.clip(round(event.xdata*200)/2,.5,99.5))
+    def press(event):
+        nonlocal dragging
+        if event.button==1 and event.inaxes==ax and event.xdata is not None and 0<=event.xdata<=1 and abs(event.ydata or 0)<=.27:
+            dragging=True;position(event)
+    def motion(event):
+        if dragging:position(event)
+    def release(event):
+        nonlocal dragging
+        dragging=False
+    fig.canvas.mpl_connect("button_press_event",press)
+    fig.canvas.mpl_connect("motion_notify_event",motion)
+    fig.canvas.mpl_connect("button_release_event",release)
     for s in sliders:s.on_changed(change)
     particles.on_clicked(change);checks.on_clicked(draw);plots.on_clicked(draw)
     start.on_clicked(begin);pause.on_clicked(toggle);reset.on_clicked(restore)
