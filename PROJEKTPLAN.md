@@ -13,7 +13,7 @@ Stand: 12.12.2026. Implementierungsstand siehe Tabelle.
 | 2.5 | Magnetfeld einer langen Spule | Implementiert; zehn Modelltests bestanden; Browser-Praxistest offen | Überarbeitet: Flusskonturen, μᵣ-Reset; zwölf Modelltests enthalten |
 | 2.6 | Hysterese und Weiss’sche Bezirke | Implementiert; zehn Modelltests bestanden; Browser-Praxistest offen | Überarbeitet, materialabhängige H-Grenzen |
 | 2.7 | Elektrisches Längsfeld | Implementiert; elf Modelltests bestanden; Browser-Praxistest offen | Vom Nutzer nach Ergänzung der Startposition freigegeben |
-| 2.7 | Elektrisches Querfeld | Offen | Offen |
+| 2.7 | Elektrisches Querfeld | Offen | Implementiert; zwölf Modelltests enthalten; Praxistest offen |
 | 2.7 | Braun’sche Röhre | Offen | Offen |
 | 2.7 | Kreis- und Schraubenbahnen | Offen | Offen |
 | 2.7 | Fadenstrahlrohr und e/m | Offen | Offen |
