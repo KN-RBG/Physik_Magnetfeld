@@ -134,7 +134,7 @@ def main():
     checks=CheckButtons(fig.add_axes([.02,.30,.24,.19]),["Feldlinien","Feldvektoren","Einzelfelder","Kompass"],[True,False,False,True])
     I=Slider(fig.add_axes([.43,.23,.47,.025]),"$I$ / A bzw. Magnetstärke",-5,5,valinit=2)
     ratio=Slider(fig.add_axes([.43,.18,.47,.025]),"Quelle 2 / Quelle 1",-1,1,valinit=1)
-    dist=Slider(fig.add_axes([.43,.13,.47,.025]),"Abstan$d$ / Länge (m)",.75,2,valinit=1.2)
+    dist=Slider(fig.add_axes([.43,.13,.47,.025]),"Abstand / Länge (m)",.75,2,valinit=1.2)
     turns=Slider(fig.add_axes([.43,.08,.47,.025]),"Windungen",2,20,valinit=8,valstep=1)
     for slider in (I,ratio,dist,turns):
         slider._format = lambda value: de(value)
