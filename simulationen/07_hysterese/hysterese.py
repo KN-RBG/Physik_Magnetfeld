@@ -71,13 +71,13 @@ def main():
     note=fig.text(.055,.365,"",fontsize=10)
     fig.text(.055,.32,"Material / Darstellung",weight="bold")
     materials=RadioButtons(fig.add_axes([.055,.215,.25,.085]),["Magnetisch weich","Magnetisch hart"])
-    checks=CheckButtons(fig.add_axes([.055,.085,.25,.11]),["Äußere Feldstärke H","Magnetisierung M","Neukurve / Grenzkurve"],[True,True,True])
-    fig.text(.36,.32,"Äußere magnetische Feldstärke H",weight="bold")
+    checks=CheckButtons(fig.add_axes([.055,.085,.25,.11]),["Äußere Feldstärke $H$","Magnetisierung $M$","Neukurve / Grenzkurve"],[True,True,True])
+    fig.text(.36,.32,"Äußere magnetische Feldstärke $H$",weight="bold")
     slider=GermanSlider(fig.add_axes([.36,.258,.36,.035]),"", -HSOFT,HSOFT,valinit=0,valstep=5)
-    fig.text(.36,.21,"H / (A/m)   ·   Magnetische Anregung durch Strom",fontsize=10)
-    fig.text(.36,.185,"M: magnetisches Dipolmoment pro Volumen",fontsize=10)
+    fig.text(.36,.21,"$H$ / (A/m)   ·   Magnetische Anregung durch Strom",fontsize=10)
+    fig.text(.36,.185,"$M$: magnetisches Dipolmoment pro Volumen",fontsize=10)
     fig.text(.77,.32,"Diagramm / Experimente",weight="bold")
-    plots=RadioButtons(fig.add_axes([.77,.225,.19,.075]),["B-H-Diagramm","M-H-Diagramm"])
+    plots=RadioButtons(fig.add_axes([.77,.225,.19,.075]),["$B$-$H$-Diagramm","$M$-$H$-Diagramm"])
     cycle=Button(fig.add_axes([.36,.135,.17,.046]),"Hysterese durchlaufen")
     demag=Button(fig.add_axes([.55,.135,.17,.046]),"Entmagnetisieren")
     pause=Button(fig.add_axes([.36,.072,.17,.046]),"Pause")
@@ -116,11 +116,11 @@ def main():
                 length=8*value/scale
                 ax.annotate("",xy=(10+length,y),xytext=(10,y),arrowprops=dict(arrowstyle="-|>",lw=2.7,color=color))
             ax.text(.2,y,label,color=color,va="center",fontsize=11)
-        if h_on:vector(H,field_limit(hard),13,"#245d9b","H")
-        if m_on:vector(M,MS,-1,"#23834a","M")
+        if h_on:vector(H,field_limit(hard),13,"#245d9b","$H$")
+        if m_on:vector(M,MS,-1,"#23834a","$M$")
         ax.set_title("Schematische magnetische Bezirke",fontsize=12)
         graph.clear()
-        p=1 if plots.value_selected.startswith("M") else 2
+        p=1 if plots.value_selected.startswith("$M$") else 2
         scale=1000 if p==1 else 1
         virgin,loop,hc,br=refs[hard]
         if ref_on:
@@ -132,11 +132,11 @@ def main():
         graph.axhline(0,color="#777",lw=.8);graph.axvline(0,color="#777",lw=.8)
         ymax=MS*1.15/1000 if p==1 else MU0*(MS+HMAX)*1.15
         limit=field_limit(hard)
-        graph.set(xlim=(-limit,limit),ylim=(-ymax,ymax),xlabel="H / (A/m)",ylabel="M / (kA/m)" if p==1 else "B / T")
+        graph.set(xlim=(-limit,limit),ylim=(-ymax,ymax),xlabel="$H$ / (A/m)",ylabel="$M$ / (kA/m)" if p==1 else "$B$ / T")
         graph.grid(alpha=.22);graph.legend(fontsize=9,loc="lower right")
         for axis in (graph.xaxis,graph.yaxis):axis.set_major_formatter(FuncFormatter(lambda v,pos:de(v,2)))
-        status.set_text("H = "+de(H)+" A/m     |     M = "+de(M/1000,1)+" kA/m     |     B = "+de(B)+" T     |     Ausrichtung: "+de(100*np.mean(m.s>0),1)+" % nach rechts")
-        note.set_text("Grenzkurve des Modells: Remanenz Bᵣ = "+de(br)+" T   ·   Koerzitivfeldstärke Hc,B ≈ "+de(hc,1)+" A/m")
+        status.set_text("$H$ = "+de(H)+" A/m     |     $M$ = "+de(M/1000,1)+" kA/m     |     $B$ = "+de(B)+" T     |     Ausrichtung: "+de(100*np.mean(m.s>0),1)+" % nach rechts")
+        note.set_text("Grenzkurve des Modells: Remanenz $B_{\\mathrm{r}}$ = "+de(br)+" T   ·   Koerzitivfeldstärke $H_{\\mathrm{c},B}$ ≈ "+de(hc,1)+" A/m")
         fig.canvas.draw_idle()
     def append(H):
         m=state["model"]
