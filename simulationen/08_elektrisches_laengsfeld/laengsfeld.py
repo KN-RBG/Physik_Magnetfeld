@@ -82,7 +82,7 @@ def main():
     fig.text(.77,.32,"Diagramm / Steuerung",weight="bold")
     names=["Ort gegen Zeit","Geschwindigkeit gegen Zeit","Beschleunigung gegen Zeit","Kinetische Energie gegen Ort"]
     plots=RadioButtons(fig.add_axes([.77,.16,.22,.145]),names)
-    start=Button(fig.add_axes([.31,.064,.13,.042]),"Star$t$ / Neustart")
+    start=Button(fig.add_axes([.31,.064,.13,.042]),"Start / Neustart")
     pause=Button(fig.add_axes([.45,.064,.12,.042]),"Pause")
     reset=Button(fig.add_axes([.58,.064,.13,.042]),"Zurücksetzen")
     fig.text(.035,.022,"$U$ = Potential links − Potential rechts. Ideales homogenes Feld; klassische Mechanik, Randfelder vernachlässigt. Animation in Zeitlupe.",fontsize=10)
