@@ -53,20 +53,20 @@ def main():
     status=fig.text(.055,.91,"",fontsize=12,weight="bold")
     info=fig.text(.045,.425,"",fontsize=11)
     drift_info=fig.text(.045,.39,"",fontsize=11)
-    fig.text(.64,.405,r"$U_H=-\frac{I B}{n q d}$",fontsize=17)
-    fig.text(.64,.36,"Uₕ = Potential oben − Potential unten",fontsize=10)
+    fig.text(.64,.405,r"$U_{\mathrm{H}}=-\frac{I B}{n q d}$",fontsize=17)
+    fig.text(.64,.36,"$U_{\\mathrm{H}}$ = Potential oben − Potential unten",fontsize=10)
     fig.text(.035,.31,"Ladungsträger / Darstellung",weight="bold")
-    carrier=RadioButtons(fig.add_axes([.035,.225,.245,.07]),["Elektronen (−e)","Positive Ladungsträger (+e)"])
+    carrier=RadioButtons(fig.add_axes([.035,.225,.245,.07]),["Elektronen (−$e$)","Positive Ladungsträger (+$e$)"])
     checks=CheckButtons(fig.add_axes([.035,.09,.245,.12]),["Magnetfeld","Kraftvektoren","Elektrisches Feld"],[True,True,True])
     fig.text(.33,.31,"Versuchsparameter",weight="bold")
-    specs=[("I / mA",-50,50,10,1),("B / mT",-500,500,100,10),("Ladungsträgerdichte n\n/ (10²² m⁻³)",.5,10,1,.1),("d / mm",.1,2,1,.1)]
+    specs=[("$I$ / mA",-50,50,10,1),("$B$ / mT",-500,500,100,10),("Ladungsträgerdichte $n$\n/ (10²² m⁻³)",.5,10,1,.1),("$d$ / mm",.1,2,1,.1)]
     sliders=[]
     for j,(name,lo,hi,start,step) in enumerate(specs):
         y=.265-j*.052
         fig.text(.315,y+.012,name,va="center",fontsize=10)
         sliders.append(GermanSlider(fig.add_axes([.50,y,.22,.024]),"",lo,hi,valinit=start,valstep=step))
     fig.text(.79,.31,"Diagramm",weight="bold")
-    names=["Zeitlicher Aufbau","Uₕ gegen I","Uₕ gegen B","Uₕ gegen n","Uₕ gegen d"]
+    names=["Zeitlicher Aufbau","$U_{\\mathrm{H}}$ gegen $I$","$U_{\\mathrm{H}}$ gegen $B$","$U_{\\mathrm{H}}$ gegen $n$","$U_{\\mathrm{H}}$ gegen $d$"]
     plots=RadioButtons(fig.add_axes([.79,.125,.18,.17]),names)
     pause=Button(fig.add_axes([.035,.04,.11,.036]),"Pause")
     reset=Button(fig.add_axes([.16,.04,.12,.036]),"Zurücksetzen")
@@ -93,7 +93,7 @@ def main():
         ax.axis("off")
         ax.add_patch(Rectangle((-1.15,-.49),2.3,.98,facecolor="#f4e3bf",edgecolor="#9c784b",lw=2))
         ax.text(0,.81,"Hall-Plättchen (Draufsicht)",ha="center",fontsize=13)
-        ax.text(0,-.8,"Technische Stromrichtung entlang der x-Achse",ha="center",fontsize=10)
+        ax.text(0,-.8,"Technische Stromrichtung entlang der $x$-Achse",ha="center",fontsize=10)
         showB,showF,showE=checks.get_status()
         if showB and B:
             for x in np.linspace(-1,1,7):
@@ -102,7 +102,7 @@ def main():
         if I:
             s=np.sign(I)
             ax.add_patch(FancyArrowPatch((-s*.6,.69),(s*.6,.69),arrowstyle="-|>",mutation_scale=15,color="#23834a",lw=2.5))
-            ax.text(0,.73,"I",ha="center",color="#23834a")
+            ax.text(0,.73,"$I$",ha="center",color="#23834a")
         # For fixed conventional current, magnetic force on either carrier sign points -sign(I*B) y.
         drift=v
         count=int(round(6+34*(n/1e22-.5)/9.5))
@@ -119,7 +119,7 @@ def main():
             ax.scatter(x,y,s=75,color="#345eac" if q<0 else "#bd4b36",zorder=4)
             ax.text(x,y,"−" if q<0 else "+",color="white",ha="center",va="center",fontsize=8,zorder=5)
         if I:
-            arrow(0,-.64,np.sign(v)*(.12+.65*min(1.,visual_scale(v,.01))),0,"#345eac","vᴅ")
+            arrow(0,-.64,np.sign(v)*(.12+.65*min(1.,visual_scale(v,.01))),0,"#345eac","$v_{\\mathrm{D}}$")
         if u:
             top="+" if u>0 else "−";bottom="−" if u>0 else "+"
             for x in np.linspace(-1,1,9):
@@ -127,11 +127,11 @@ def main():
                     ax.text(x,y,mark,ha="center",va="center",fontsize=13,color="#b73535" if mark=="+" else "#235fa8",alpha=ratio*min(1.,visual_scale(abs(u)/WIDTH,.001)))
             if showE:
                 for x in [-.8,0,.8]:
-                    arrow(x,ef*.5*np.sign(u),0,-ef*np.sign(u),"#78538d","E" if x==.8 else "")
+                    arrow(x,ef*.5*np.sign(u),0,-ef*np.sign(u),"#78538d","$E$" if x==.8 else "")
             if showF:
                 s=-np.sign(I*B)
-                arrow(-.43,0,0,fl*s,"#c93636","Fₗ")
-                arrow(.43,0,0,-fe*s,"#23834a","Fₑₗ")
+                arrow(-.43,0,0,fl*s,"#c93636","$F_{\\mathrm{L}}$")
+                arrow(.43,0,0,-fe*s,"#23834a","$F_{\\mathrm{el}}$")
         ax.plot([1.15,1.32,1.32],[.49,.49,.15],color="#444")
         ax.plot([1.15,1.32,1.32],[-.49,-.49,-.15],color="#444")
         ax.scatter([1.32],[0],s=440,facecolor="white",edgecolor="#444",zorder=4)
@@ -145,15 +145,15 @@ def main():
             graph.plot(xs,ys,color="#78538d",lw=2)
             graph.axhline(u*1000,color="#777",ls="--",lw=1)
             graph.plot(t,current*1000,"o",color="#c93636")
-            graph.set(xlim=(0,6),xlabel="Normierte Zeit t/τ")
+            graph.set(xlim=(0,6),xlabel="Normierte Zeit $t/\\tau$")
         else:
             lo,hi=[(-50,50),(-500,500),(.5,10),(.1,2)][p-1]
             xs=np.linspace(lo,hi,240)
             ys=hall(xs/1000 if p==1 else I,xs/1000 if p==2 else B,xs*1e22 if p==3 else n,xs/1000 if p==4 else d,q)*1000
             graph.plot(xs,ys,color="#78538d",lw=2)
             graph.plot([I*1000,B*1000,n/1e22,d*1000][p-1],u*1000,"o",color="#c93636")
-            graph.set(xlabel=["I / mA","B / mT","n / (10²² m⁻³)","d / mm"][p-1])
-        graph.set_ylabel("Uₕ / mV")
+            graph.set(xlabel=["$I$ / mA","$B$ / mT","$n$ / (10²² m⁻³)","$d$ / mm"][p-1])
+        graph.set_ylabel("$U_{\\mathrm{H}}$ / mV")
         graph.axhline(0,color="#777",lw=.7)
         graph.grid(alpha=.22)
         for axis in (graph.xaxis,graph.yaxis):axis.set_major_formatter(FuncFormatter(lambda x,pos:de(x)))
