@@ -11,6 +11,8 @@ from matplotlib.colors import ListedColormap
 
 MU0=4*np.pi*1e-7
 HMAX=1200.
+HSOFT=500.
+def field_limit(hard):return HMAX if hard else HSOFT
 MS=8e5
 COUNT=240
 def de(v,k=3):
@@ -39,25 +41,26 @@ class Material:
     @property
     def B(self):return MU0*(self.H+self.M)
     @staticmethod
-    def demagnetize_path():
-        return np.r_[np.array([(-1)**k*HMAX*(1-k/100) for k in range(100)]),0.]
+    def demagnetize_path(limit=HSOFT):
+        return np.r_[np.array([(-1)**k*limit*(1-k/100) for k in range(100)]),0.]
 def test():
     m=Material()
+    assert field_limit(False)==500 and field_limit(True)==1200
     assert m.M==0
-    assert np.isclose(m.step(HMAX)[0],MS)
+    assert np.isclose(m.step(HSOFT)[0],MS)
     assert m.step(0)[0]>0
-    assert np.isclose(m.step(-HMAX)[0],-MS)
+    assert np.isclose(m.step(-HSOFT)[0],-MS)
     assert m.step(0)[0]<0
     assert np.isclose(m.B,MU0*m.M)
     for hard in [False,True]:
-        m=Material(hard);m.step(HMAX)
-        for h in m.demagnetize_path():m.step(h)
+        m=Material(hard);m.step(field_limit(hard))
+        for h in m.demagnetize_path(field_limit(hard)):m.step(h)
         assert abs(m.M)<.25*MS
     a,b=Material(),Material(True)
     a.step(HMAX);b.step(HMAX)
     a.step(-120);b.step(-120)
     assert b.M>a.M
-    print("9 Modelltests bestanden")
+    print("10 Modelltests bestanden")
 
 def main():
     fig=plt.figure(figsize=(16,9))
@@ -70,7 +73,7 @@ def main():
     materials=RadioButtons(fig.add_axes([.055,.215,.25,.085]),["Magnetisch weich","Magnetisch hart"])
     checks=CheckButtons(fig.add_axes([.055,.085,.25,.11]),["Äußere Feldstärke H","Magnetisierung M","Neukurve / Grenzkurve"],[True,True,True])
     fig.text(.36,.32,"Äußere magnetische Feldstärke H",weight="bold")
-    slider=GermanSlider(fig.add_axes([.36,.258,.36,.035]),"", -HMAX,HMAX,valinit=0,valstep=5)
+    slider=GermanSlider(fig.add_axes([.36,.258,.36,.035]),"", -HSOFT,HSOFT,valinit=0,valstep=5)
     fig.text(.36,.21,"H / (A/m)   ·   Magnetische Anregung durch Strom",fontsize=10)
     fig.text(.36,.185,"M: magnetisches Dipolmoment pro Volumen",fontsize=10)
     fig.text(.77,.32,"Diagramm / Experimente",weight="bold")
@@ -87,8 +90,9 @@ def main():
     x,y=xx.ravel(),yy.ravel()
     def reference(hard):
         m=Material(hard)
-        virgin=np.array([(h,*m.step(h)) for h in np.linspace(0,HMAX,241)])
-        loop=np.array([(h,*m.step(h)) for h in np.r_[np.linspace(HMAX,-HMAX,481),np.linspace(-HMAX,HMAX,481)]])
+        limit=field_limit(hard)
+        virgin=np.array([(h,*m.step(h)) for h in np.linspace(0,limit,241)])
+        loop=np.array([(h,*m.step(h)) for h in np.r_[np.linspace(limit,-limit,481),np.linspace(-limit,limit,481)]])
         down=loop[:481]
         idx=np.where((down[:-1,2]>=0)&(down[1:,2]<0))[0]
         hc=abs(np.interp(0,down[idx[0]:idx[0]+2,2][::-1],down[idx[0]:idx[0]+2,0][::-1])) if len(idx) else 0
@@ -112,7 +116,7 @@ def main():
                 length=8*value/scale
                 ax.annotate("",xy=(10+length,y),xytext=(10,y),arrowprops=dict(arrowstyle="-|>",lw=2.7,color=color))
             ax.text(.2,y,label,color=color,va="center",fontsize=11)
-        if h_on:vector(H,HMAX,13,"#245d9b","H")
+        if h_on:vector(H,field_limit(hard),13,"#245d9b","H")
         if m_on:vector(M,MS,-1,"#23834a","M")
         ax.set_title("Schematische magnetische Bezirke",fontsize=12)
         graph.clear()
@@ -127,7 +131,7 @@ def main():
         graph.plot(H,(M if p==1 else B)/scale,"o",color="#c93636",ms=7)
         graph.axhline(0,color="#777",lw=.8);graph.axvline(0,color="#777",lw=.8)
         ymax=MS*1.15/1000 if p==1 else MU0*(MS+HMAX)*1.15
-        limit=max(180 if not hard else 850,abs(H)*1.12,float(np.max(np.abs(hist[:,0])))*1.05)
+        limit=field_limit(hard)
         graph.set(xlim=(-limit,limit),ylim=(-ymax,ymax),xlabel="H / (A/m)",ylabel="M / (kA/m)" if p==1 else "B / T")
         graph.grid(alpha=.22);graph.legend(fontsize=9,loc="lower right")
         for axis in (graph.xaxis,graph.yaxis):axis.set_major_formatter(FuncFormatter(lambda v,pos:de(v,2)))
@@ -149,12 +153,13 @@ def main():
         state["queue"]=list(points);state["paused"]=False;pause.label.set_text("Pause")
     def cycle_run(_):
         H=state["model"].H
-        start_path(np.r_[np.linspace(H,HMAX,61),np.linspace(HMAX,-HMAX,121),np.linspace(-HMAX,HMAX,121),np.linspace(HMAX,0,61)])
+        limit=field_limit(materials.value_selected.endswith("hart"))
+        start_path(np.r_[np.linspace(H,limit,61),np.linspace(limit,-limit,121),np.linspace(-limit,limit,121),np.linspace(limit,0,61)])
     def demag_run(_):
         H=state["model"].H
         # Quasistatic extremum sequence; interpolate each reversal for a continuous trace.
         points=[];old=H
-        for target in Material.demagnetize_path():
+        for target in Material.demagnetize_path(field_limit(materials.value_selected.endswith("hart"))):
             points.extend(np.linspace(old,target,5)[1:]);old=target
         start_path(points)
     def tick():
@@ -166,7 +171,12 @@ def main():
         fig.canvas.draw_idle()
     def restore(_=None):
         state.update(model=Material(materials.value_selected.endswith("hart")),history=[(0.,0.,0.)],queue=[],paused=False)
-        state["busy"]=True;slider.reset();state["busy"]=False
+        state["busy"]=True
+        limit=field_limit(materials.value_selected.endswith("hart"))
+        slider.valmin=-limit;slider.valmax=limit
+        slider.ax.set_xlim(-limit,limit)
+        slider.set_val(0)
+        state["busy"]=False
         pause.label.set_text("Pause");draw()
     def clear_history(_):
         m=state["model"];state["history"]=[(m.H,m.M,m.B)];draw()
