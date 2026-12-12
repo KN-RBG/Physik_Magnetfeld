@@ -87,7 +87,7 @@ def main():
         ax.yaxis.set_major_formatter(FuncFormatter(lambda x,p:de(x*100,1)))
         ax.grid(alpha=.12)
         kind="Anziehung" if f>0 else "Abstoßung" if f<0 else "Keine magnetische Kraft"
-        status.set_text(kind+"   |   Kraftbetrag je Leiter: "+de(abs(f)*1e6)+" µN   |   F/$l$ = "+de(abs(f/l)*1e6)+" µN/m")
+        status.set_text(kind+"   |   Kraftbetrag je Leiter: "+de(abs(f)*1e6)+" µN   |   $F/l$ = "+de(abs(f/l)*1e6)+" µN/m")
         graph.clear(); p=["Kraft gegen $I_1$","Kraft gegen $I_2$","Kraft gegen $d$","Kraft gegen $l$"].index(plots.value_selected)
         xs=np.linspace(*[(-20,20),(-20,20),(4,24),(.1,2)][p],240)
         ys=force_per_length(xs if p==0 else i1,xs if p==1 else i2,xs/100 if p==2 else d)*(xs if p==3 else l)*1e6
