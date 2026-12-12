@@ -14,7 +14,8 @@ ME=9.1093837139e-31
 MP=1.67262192595e-27
 PARTICLES={"Elektron":(-ELEM,ME),"Proton":(ELEM,MP),"Alpha-Teilchen":(2*ELEM,4*MP)}
 def de(v,k=3):
-    return f"{0 if abs(v)<.5*10**(-k) else v:.{k}f}".rstrip("0").rstrip(".").replace(".",",") or "0"
+    value=f"{0 if abs(v)<.5*10**(-k) else v:.{k}f}"
+    return (value.rstrip("0").rstrip(".") if k else value).replace(".",",")
 def sci(v,k=3):
     if not v:return "0"
     n=int(np.floor(np.log10(abs(v))))
@@ -154,7 +155,7 @@ def main():
         if components:
             arrow(x,y,k*vx,0,"#467c51","vₓ")
             arrow(x+k*vx,y,0,k*vy,"#467c51","vᵧ")
-        active=t<p["t1"] and p["a"]!=0
+        active=(t<p["t1"] or p["hit"]) and p["a"]!=0
         if force and active:
             arrow(x,y,0,np.sign(p["a"])*.18*L,"#c93636","F, a")
         ax.set_title("Startpunkt im Kondensator durch Klicken oder Ziehen wählen",fontsize=10)
