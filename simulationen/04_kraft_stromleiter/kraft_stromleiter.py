@@ -56,16 +56,16 @@ def main():
     fig.text(.40,.35,"Versuchsparameter",weight="bold")
     fig.text(.79,.35,"Diagramm",weight="bold")
     checks=CheckButtons(fig.add_axes([.055,.13,.245,.18]),
-                         ["Homogenes Magnetfeld","Technische Stromrichtung","Kraftvektor","Winkel α"],
+                         ["Homogenes Magnetfeld","Technische Stromrichtung","Kraftvektor","Winkel $\\alpha$"],
                          [True,True,True,True])
-    specs=[("B / mT",0,200,100,5),("I / A",-10,10,2,.1),
-           ("l / cm",1,30,10,.5),("α / °",0,180,90,1)]
+    specs=[("$B$ / mT",0,200,100,5),("$I$ / A",-10,10,2,.1),
+           ("$l$ / cm",1,30,10,.5),("$\\alpha$ / °",0,180,90,1)]
     sliders=[]
     for j,(name,lo,hi,start,step) in enumerate(specs):
         y=.292-j*.052
         fig.text(.335,y+.013,name,va="center",fontsize=11)
         sliders.append(GermanSlider(fig.add_axes([.43,y,.29,.025]),"",lo,hi,valinit=start,valstep=step))
-    plotnames=["Kraft gegen B","Kraft gegen I","Kraft gegen l","Kraft gegen α"]
+    plotnames=["Kraft gegen $B$","Kraft gegen $I$","Kraft gegen $l$","Kraft gegen $\\alpha$"]
     plots=RadioButtons(fig.add_axes([.79,.135,.17,.18]),plotnames,active=3)
     reset=Button(fig.add_axes([.79,.065,.17,.043]),"Zurücksetzen")
     fig.text(.055,.065,r"$F=B\,|I|\,l\,\sin\alpha$",fontsize=17)
@@ -93,15 +93,15 @@ def main():
                         start=np.array([x,y,z])-direction*length/2
                         ax.quiver(*start,*(direction*length),color="#235fa8",alpha=.65,arrow_length_ratio=.23,linewidth=1.1)
             ax.quiver(0,0,0,*(direction*.85),color="#235fa8",linewidth=2.7,arrow_length_ratio=.14)
-            ax.text(*(direction*.94),"B",color="#235fa8",fontsize=13)
+            ax.text(*(direction*.94),"$B$",color="#235fa8",fontsize=13)
         if current_on and i!=0:
             ax.quiver(0,0,0,np.sign(i)*(.22+.55*abs(i)/10),0,0,color="#23834a",linewidth=3,arrow_length_ratio=.16)
-            ax.text(np.sign(i)*(.29+.55*abs(i)/10),0,.05,"I",color="#23834a",fontsize=13)
+            ax.text(np.sign(i)*(.29+.55*abs(i)/10),0,.05,"$I$",color="#23834a",fontsize=13)
         if force_on and f>0:
             length=.14+.74*f/(.2*10*.3)
             z=np.sign(F[2])*length
             ax.quiver(0,0,0,0,0,z,color="#c93636",linewidth=3,arrow_length_ratio=.18)
-            ax.text(.05,0,z+np.sign(z)*.08,"F",color="#c93636",fontsize=13)
+            ax.text(.05,0,z+np.sign(z)*.08,"$F$",color="#c93636",fontsize=13)
         if angle_on and bm>0 and i!=0:
             # Show the angle to the actual technical current direction.
             start=0 if i>0 else np.pi
@@ -110,8 +110,8 @@ def main():
             ax.plot(.34*np.cos(theta),.34*np.sin(theta),np.full_like(theta,.025),color="#78538d",lw=2)
             mid=(start+end)/2
             actual=a if i>0 else 180-a
-            ax.text(.42*np.cos(mid),.42*np.sin(mid),.04,"α = "+de(actual)+"°",color="#78538d",fontsize=10)
-        ax.set(xlim=(-1,1),ylim=(-1,1),zlim=(-1,1),xlabel="x",ylabel="y",zlabel="z")
+            ax.text(.42*np.cos(mid),.42*np.sin(mid),.04,"$\\alpha$ = "+de(actual)+"°",color="#78538d",fontsize=10)
+        ax.set(xlim=(-1,1),ylim=(-1,1),zlim=(-1,1),xlabel="$x$",ylabel="$y$",zlabel="$z$")
         ax.set_box_aspect((1,1,1))
         ax.set_xticks([]);ax.set_yticks([]);ax.set_zticks([])
         p=plotnames.index(plots.value_selected)
@@ -122,15 +122,15 @@ def main():
         graph.clear();graph.plot(xs,ys,color="#c93636",lw=2.4)
         graph.plot([bm,i,lc,a][p],f*1000,"o",color="#c93636")
         graph.set(xlim=(lo,hi),ylim=(0,max(.1,float(np.max(ys))*1.13)),
-                  xlabel=["B / mT","I / A","l / cm","α / °"][p],ylabel="F / mN")
+                  xlabel=["$B$ / mT","$I$ / A","$l$ / cm","$\\alpha$ / °"][p],ylabel="$F$ / mN")
         for axis in (graph.xaxis,graph.yaxis):
             axis.set_major_formatter(FuncFormatter(lambda x,pos:de(x,2)))
         graph.grid(alpha=.22)
-        direction="keine Kraft" if f==0 else "+z" if F[2]>0 else "−z"
+        direction="keine Kraft" if f==0 else "+$z$" if F[2]>0 else "−$z$"
         actual=a if i>=0 else 180-a
         status.set_text("Kraftbetrag: "+de(f*1000)+" mN     |     Richtung: "+direction+
-                        "     |     Winkel zwischen Strom und Feld: "+(de(actual)+"°" if i!=0 and bm>0 else "–"))
-        footer.set_text("3D-Ansicht mit der Maus drehen. Regler α: Winkel zwischen +x und B; bei negativem I kehrt sich die Stromrichtung um. Pfeile qualitativ skaliert.")
+                        "     |     Winkel zwischen Strom und Fel$d$: "+(de(actual)+"°" if i!=0 and bm>0 else "–"))
+        footer.set_text("3D-Ansicht mit der Maus drehen. Regler $\\alpha$: Winkel zwischen +$x$ und $B$; bei negativem $I$ kehrt sich die Stromrichtung um. Pfeile qualitativ skaliert.")
         fig.canvas.draw_idle()
     def restore(_):
         nonlocal busy
