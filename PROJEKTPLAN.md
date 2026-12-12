@@ -65,3 +65,10 @@ Fachliche Prüfung, Grenzfälle, Bedienbarkeit, Vergleich HTML/Python, Veröffen
 - Geeignete SI-Vorsilben bevorzugen, z. B. mT, µT, nC.
 - Interne Berechnungen und technische Datenformate behalten ihre numerische Syntax. Eingabefelder akzeptieren Komma und möglichst auch Punkt.
 - Bei der Freigabe prüfen, dass auch dynamisch aktualisierte Werte korrekt formatiert sind.
+
+## Verbindlicher Standard für physikalische Schreibweise
+
+- Formelzeichen physikalischer Größen und Variablen durchgängig kursiv (auch in Reglern, Messwerten, Diagrammachsen, Legenden, Vektoren und Formeln).
+- Einheitenzeichen, Zahlen, mathematische Funktionen und beschreibende Indizes aufrecht; variable Indizes kursiv. Beispiele: *B* / mT, *I* / A, *v* / (m/s), *E*ₖᵢₙ / eV, *μ*₀, *μ*ᵣ.
+- Python: Matplotlib-Mathtext für Formelzeichen (Einheiten außerhalb von Mathtext oder mit \\mathrm{}). HTML: kursiv gesetzte Formelzeichen, aufrechte Einheiten; Canvas-Beschriftungen mit getrennten Schriftstilen für Symbole und Einheiten. Keine Ersetzung interner Variablennamen.
+- Vor Freigabe sämtliche sichtbaren Beschriftungen beider Versionen prüfen.
