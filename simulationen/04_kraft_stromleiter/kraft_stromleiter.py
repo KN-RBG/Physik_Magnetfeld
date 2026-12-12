@@ -129,7 +129,7 @@ def main():
         direction="keine Kraft" if f==0 else "+$z$" if F[2]>0 else "−$z$"
         actual=a if i>=0 else 180-a
         status.set_text("Kraftbetrag: "+de(f*1000)+" mN     |     Richtung: "+direction+
-                        "     |     Winkel zwischen Strom und Fel$d$: "+(de(actual)+"°" if i!=0 and bm>0 else "–"))
+                        "     |     Winkel zwischen Strom und Feld: "+(de(actual)+"°" if i!=0 and bm>0 else "–"))
         footer.set_text("3D-Ansicht mit der Maus drehen. Regler $\\alpha$: Winkel zwischen +$x$ und $B$; bei negativem $I$ kehrt sich die Stromrichtung um. Pfeile qualitativ skaliert.")
         fig.canvas.draw_idle()
     def restore(_):
