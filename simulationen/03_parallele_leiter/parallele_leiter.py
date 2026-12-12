@@ -39,9 +39,9 @@ def main():
     ax=fig.add_axes([.08,.36,.48,.49])
     graph=fig.add_axes([.65,.47,.30,.36])
     sliders=[GermanSlider(fig.add_axes([.43,.25-j*.053,.29,.026]),label,lo,hi,valinit=start,valstep=step)
-             for j,(label,lo,hi,start,step) in enumerate([("I₁ / A",-20,20,10,.5),("I₂ / A",-20,20,10,.5),("Abstand d / cm",4,24,12,.5),("Leiterlänge l / m",.1,2,1,.1)])]
+             for j,(label,lo,hi,start,step) in enumerate([("$I_1$ / A",-20,20,10,.5),("$I_2$ / A",-20,20,10,.5),("Abstand $d$ / cm",4,24,12,.5),("Leiterlänge $l$ / m",.1,2,1,.1)])]
     checks=CheckButtons(fig.add_axes([.035,.065,.26,.23]),["Resultierendes Magnetfeld","Einzelfelder","Kraftpfeile","Magnetfeld des jeweils\nanderen Leiters"],[True,False,True,True])
-    plots=RadioButtons(fig.add_axes([.79,.115,.18,.19]),["Kraft gegen I₁","Kraft gegen I₂","Kraft gegen d","Kraft gegen l"],active=2)
+    plots=RadioButtons(fig.add_axes([.79,.115,.18,.19]),["Kraft gegen $I_1$","Kraft gegen $I_2$","Kraft gegen $d$","Kraft gegen $l$"],active=2)
     reset=Button(fig.add_axes([.79,.055,.18,.045]),"Zurücksetzen")
     status=fig.text(.08,.89,"",fontsize=12,weight="bold")
     note=fig.text(.65,.355,"",fontsize=10,va="top")
@@ -74,31 +74,31 @@ def main():
             ax.text(x,-.022,"Leiter "+str(j),ha="center",fontsize=10,zorder=7,bbox=dict(facecolor="white",edgecolor="none",alpha=.85,pad=1))
         if forces and f!=0:
             length=.045*abs(f)/(abs(f)+.0001)+.018
-            arrow(x1,0,np.sign(f)*length,0,"#c93636","F₁")
-            arrow(x2,0,-np.sign(f)*length,0,"#c93636","F₂")
+            arrow(x1,0,np.sign(f)*length,0,"#c93636","$F_1$")
+            arrow(x2,0,-np.sign(f)*length,0,"#c93636","$F_2$")
         if foreign:
             for x,other,i,j in [(x1,x2,i2,2),(x2,x1,i1,1)]:
                 a,b=field(x,0,other,i)
-                if i!=0:arrow(x,0,0,np.sign(b)*.045,"#235fa8","B"+str(j))
+                if i!=0:arrow(x,0,0,np.sign(b)*.045,"#235fa8",r"$B_"+str(j)+"$")
         ax.annotate("",xy=(x1,-.052),xytext=(x2,-.052),arrowprops=dict(arrowstyle="<->",color="#555"))
-        ax.text(0,-.063,"d = "+de(dc)+" cm",ha="center",color="#555",bbox=dict(facecolor="white",edgecolor="none",alpha=.85,pad=1))
-        ax.set(xlim=(-.19,.19),ylim=(-.19,.19),aspect="equal",xlabel="x / cm",ylabel="y / cm",title="Querschnitt senkrecht zu den Leitern")
+        ax.text(0,-.063,"$d$ = "+de(dc)+" cm",ha="center",color="#555",bbox=dict(facecolor="white",edgecolor="none",alpha=.85,pad=1))
+        ax.set(xlim=(-.19,.19),ylim=(-.19,.19),aspect="equal",xlabel="$x$ / cm",ylabel="$y$ / cm",title="Querschnitt senkrecht zu den Leitern")
         ax.xaxis.set_major_formatter(FuncFormatter(lambda x,p:de(x*100,1)))
         ax.yaxis.set_major_formatter(FuncFormatter(lambda x,p:de(x*100,1)))
         ax.grid(alpha=.12)
         kind="Anziehung" if f>0 else "Abstoßung" if f<0 else "Keine magnetische Kraft"
-        status.set_text(kind+"   |   Kraftbetrag je Leiter: "+de(abs(f)*1e6)+" µN   |   F/l = "+de(abs(f/l)*1e6)+" µN/m")
-        graph.clear(); p=["Kraft gegen I₁","Kraft gegen I₂","Kraft gegen d","Kraft gegen l"].index(plots.value_selected)
+        status.set_text(kind+"   |   Kraftbetrag je Leiter: "+de(abs(f)*1e6)+" µN   |   F/$l$ = "+de(abs(f/l)*1e6)+" µN/m")
+        graph.clear(); p=["Kraft gegen $I_1$","Kraft gegen $I_2$","Kraft gegen $d$","Kraft gegen $l$"].index(plots.value_selected)
         xs=np.linspace(*[(-20,20),(-20,20),(4,24),(.1,2)][p],240)
         ys=force_per_length(xs if p==0 else i1,xs if p==1 else i2,xs/100 if p==2 else d)*(xs if p==3 else l)*1e6
         graph.plot(xs,ys,color="#c93636",lw=2)
         graph.plot([i1,i2,dc,l][p],f*1e6,"o",color="#c93636")
         graph.axhline(0,color="#777",lw=.8)
-        graph.set(xlabel=["I₁ / A","I₂ / A","d / cm","l / m"][p],ylabel="F / µN (mit Vorzeichen)")
+        graph.set(xlabel=["$I_1$ / A","$I_2$ / A","$d$ / cm","$l$ / m"][p],ylabel="$F$ / µN (mit Vorzeichen)")
         graph.xaxis.set_major_formatter(FuncFormatter(lambda x,p:de(x,2)))
         graph.yaxis.set_major_formatter(FuncFormatter(lambda x,p:de(x,2)))
         graph.grid(alpha=.25)
-        note.set_text("F > 0: Anziehung; F < 0: Abstoßung\n"+r"$F=\frac{\mu_0 I_1 I_2 l}{2\pi d}$"+" (vorzeichenbehaftet)")
+        note.set_text("$F$ > 0: Anziehung; $F$ < 0: Abstoßung\n"+r"$F=\frac{\mu_0 I_1 I_2 l}{2\pi d}$"+" (vorzeichenbehaftet)")
         fig.canvas.draw_idle()
     def change(_):dirty[0]=True
     def release(_):
