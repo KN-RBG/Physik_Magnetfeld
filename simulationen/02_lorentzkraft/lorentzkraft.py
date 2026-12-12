@@ -25,7 +25,7 @@ from matplotlib.widgets import Slider, RadioButtons, Button, CheckButtons
 E=1.602176634e-19
 AXES=np.array([[1.,0,0],[-1.,0,0],[0,1.,0],[0,-1.,0],[0,0,1.],[0,0,-1.]])
 NAMES=["+$x$","−$x$","+$y$","−$y$","+$z$","−$z$","Keine Kraft"]
-PARTICLES={"Elektron":-E,"Proton":E,"Ion (+2e)":2*E,"Ion (−2e)":-2*E}
+PARTICLES={"Elektron":-E,"Proton":E,"Ion (+2$e$)":2*E,"Ion (−2$e$)":-2*E}
 def force(q,v,B):
     return q*np.cross(v,B)
 def magnitude(q,v,B,alpha):
@@ -70,7 +70,7 @@ def main():
     specs=[("$v$ / (10⁶ m/s)",0,5,2,.1),("$B$ / mT",0,10,3,.1),("Winkel $\\alpha$ / °",0,180,90,1)]
     sliders=[Slider(fig.add_axes([.52,.29-i*.065,.39,.027]),label,lo,hi,valinit=val,valstep=step)
              for i,(label,lo,hi,val,step) in enumerate(specs)]
-    plotnames=["$F$ gegen v","$F$ gegen B","$F$ gegen α"]
+    plotnames=["$F$ gegen $v$","$F$ gegen $B$","$F$ gegen $\\alpha$"]
     plots=RadioButtons(fig.add_axes([.035,.40,.23,.17]),plotnames,active=2)
     pl=fig.text(.035,.59,"Diagramm",weight="bold")
     status=fig.text(.32,.835,"",fontsize=11)
