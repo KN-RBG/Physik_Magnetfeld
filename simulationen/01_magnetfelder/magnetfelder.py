@@ -132,9 +132,9 @@ def main():
     grid=np.linspace(-1.6,1.6,121); X,Y=np.meshgrid(grid,grid)
     radio=RadioButtons(fig.add_axes([.02,.52,.24,.34]),MODES)
     checks=CheckButtons(fig.add_axes([.02,.30,.24,.19]),["Feldlinien","Feldvektoren","Einzelfelder","Kompass"],[True,False,False,True])
-    I=Slider(fig.add_axes([.43,.23,.47,.025]),"I / A bzw. Magnetstärke",-5,5,valinit=2)
+    I=Slider(fig.add_axes([.43,.23,.47,.025]),"$I$ / A bzw. Magnetstärke",-5,5,valinit=2)
     ratio=Slider(fig.add_axes([.43,.18,.47,.025]),"Quelle 2 / Quelle 1",-1,1,valinit=1)
-    dist=Slider(fig.add_axes([.43,.13,.47,.025]),"Abstand / Länge (m)",.75,2,valinit=1.2)
+    dist=Slider(fig.add_axes([.43,.13,.47,.025]),"Abstan$d$ / Länge (m)",.75,2,valinit=1.2)
     turns=Slider(fig.add_axes([.43,.08,.47,.025]),"Windungen",2,20,valinit=8,valstep=1)
     for slider in (I,ratio,dist,turns):
         slider._format = lambda value: de(value)
@@ -189,7 +189,7 @@ def main():
             artists["north"]=ax.add_patch(FancyArrowPatch(probe,probe,arrowstyle="-|>",mutation_scale=14,color="#cf4444",lw=2,zorder=9))
             artists["label"]=ax.text(.02,.98,"",transform=ax.transAxes,va="top")
             update_probe(False)
-        ax.set(xlim=(-1.6,1.6),ylim=(-1.6,1.6),aspect="equal",xlabel="x / m",ylabel="y / m")
+        ax.set(xlim=(-1.6,1.6),ylim=(-1.6,1.6),aspect="equal",xlabel="$x$ / m",ylabel="$y$ / m")
         ax.set_title(("Querschnitt senkrecht zum Leiter" if mode in MODES[2:4] else "Längsschnitt / Symmetrieebene")+" – Kompass ziehen")
         german_ticks(ax)
         ax.grid(alpha=.15)
@@ -215,7 +215,7 @@ def main():
             dx,dy=.12*a/length,.12*b/length
             artists["south"].set_data([px-dx,px],[py-dy,py])
             artists["north"].set_positions((px,py),(px+dx,py+dy))
-        artists["label"].set_text(f"B = {de(length*1e6)} µT" if good else "B = 0 / nicht definiert")
+        artists["label"].set_text(f"$B$ = {de(length*1e6)} µT" if good else "$B$ = 0 / nicht definiert")
         if refresh: fig.canvas.draw_idle()
     def click(event):
         if event.inaxes==ax and event.button==1 and artists and event.xdata is not None:
