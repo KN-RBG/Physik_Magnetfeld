@@ -1,6 +1,6 @@
 # Projektplan – Magnetfeld (Kursstufe)
 
-Stand: 11.12.2026. Alle unten aufgeführten Inhalte sind geplant, noch nicht implementiert.
+Stand: 12.12.2026. Implementierungsstand siehe Tabelle.
 
 ## Physikalische Simulationen
 | Kapitel | Thema | HTML | Python |
@@ -12,7 +12,7 @@ Stand: 11.12.2026. Alle unten aufgeführten Inhalte sind geplant, noch nicht imp
 | 2.4 | Hall-Effekt | Implementiert, elf Modelltests bestanden; Browser-Praxistest offen | Überarbeitet, elf Modelltests enthalten; Praxistest offen |
 | 2.5 | Magnetfeld einer langen Spule | Implementiert; zehn Modelltests bestanden; Browser-Praxistest offen | Überarbeitet: Flusskonturen, μᵣ-Reset; zwölf Modelltests enthalten |
 | 2.6 | Hysterese und Weiss’sche Bezirke | Implementiert; zehn Modelltests bestanden; Browser-Praxistest offen | Überarbeitet, materialabhängige H-Grenzen |
-| 2.7 | Elektrisches Längsfeld | Offen | Offen |
+| 2.7 | Elektrisches Längsfeld | Offen | Implementiert; zehn Modelltests enthalten, Praxistest offen |
 | 2.7 | Elektrisches Querfeld | Offen | Offen |
 | 2.7 | Braun’sche Röhre | Offen | Offen |
 | 2.7 | Kreis- und Schraubenbahnen | Offen | Offen |
