@@ -71,9 +71,9 @@ def main():
     note=fig.text(.57,.385,"",fontsize=10)
     fig.text(.035,.32,"Teilchen / Darstellung",weight="bold")
     particles=RadioButtons(fig.add_axes([.035,.195,.23,.115]),list(PARTICLES))
-    checks=CheckButtons(fig.add_axes([.035,.085,.23,.10]),["Elektrisches Feld","Geschwindigkeit v","Elektrische Kraft F"],[True,True,True])
+    checks=CheckButtons(fig.add_axes([.035,.085,.23,.10]),["Elektrisches Feld","Geschwindigkeit $v$","Elektrische Kraft $F$"],[True,True,True])
     fig.text(.31,.32,"Versuchsparameter",weight="bold")
-    specs=[("Spannung U / V",-1000,1000,-100,10),("Plattenabstand d / cm",2,20,5,.5),("Anfangsgeschw. v₀ / km/s",0,2000,0,20),("Startposition x₀ / % von d",0.5,99.5,5,.5)]
+    specs=[("Spannung $U$ / V",-1000,1000,-100,10),("Plattenabstand $d$ / cm",2,20,5,.5),("Anfangsgeschw. $v_0$ / km/s",0,2000,0,20),("Startposition $x_0$ / % von $d$",0.5,99.5,5,.5)]
     sliders=[]
     for j,(name,lo,hi,start,step) in enumerate(specs):
         y=.27-j*.044
@@ -82,10 +82,10 @@ def main():
     fig.text(.77,.32,"Diagramm / Steuerung",weight="bold")
     names=["Ort gegen Zeit","Geschwindigkeit gegen Zeit","Beschleunigung gegen Zeit","Kinetische Energie gegen Ort"]
     plots=RadioButtons(fig.add_axes([.77,.16,.22,.145]),names)
-    start=Button(fig.add_axes([.31,.064,.13,.042]),"Start / Neustart")
+    start=Button(fig.add_axes([.31,.064,.13,.042]),"Star$t$ / Neustart")
     pause=Button(fig.add_axes([.45,.064,.12,.042]),"Pause")
     reset=Button(fig.add_axes([.58,.064,.13,.042]),"Zurücksetzen")
-    fig.text(.035,.022,"U = Potential links − Potential rechts. Ideales homogenes Feld; klassische Mechanik, Randfelder vernachlässigt. Animation in Zeitlupe.",fontsize=10)
+    fig.text(.035,.022,"$U$ = Potential links − Potential rechts. Ideales homogenes Feld; klassische Mechanik, Randfelder vernachlässigt. Animation in Zeitlupe.",fontsize=10)
     state={"fraction":0.,"running":False,"busy":False}
     def params():
         U,dc,vk,xpct=[s.val for s in sliders]
@@ -120,42 +120,42 @@ def main():
             for y in [-.20,.20]:
                 for j in range(4):
                     center=.14+j*.24
-                    s=np.sign(U);arrow(center-s*.08,y,s*.16,"#245d9b","E" if j==1 else "")
+                    s=np.sign(U);arrow(center-s*.08,y,s*.16,"#245d9b","$E$" if j==1 else "")
         ax.plot([0,1],[0,0],ls="--",color="#a0a9b5",lw=.8)
         ax.plot([x0/d,x/d],[0,0],color="#8c9fb3",lw=2,alpha=.7)
         px=x/d
         ax.scatter(px,0,s=230,color="#345eac" if q<0 else "#bd4b36",zorder=5)
         ax.text(px,0,"−" if q<0 else "+" if q==ELEM else "2+",color="white",ha="center",va="center",zorder=6,fontsize=11)
         vmax=max(abs(v0),abs(v0+a*T),1)
-        if showV and v:arrow(px,.075,.23*v/vmax,"#23834a","v")
-        if showF and a:arrow(px,-.085,.22*np.sign(a),"#c93636","F")
+        if showV and v:arrow(px,.075,.23*v/vmax,"#23834a","$v$")
+        if showF and a:arrow(px,-.085,.22*np.sign(a),"#c93636","$F$")
         ax.annotate("",xy=(0,-.31),xytext=(1,-.31),arrowprops=dict(arrowstyle="<->",color="#555"))
-        ax.text(.5,-.35,"d = "+de(d*100)+" cm",ha="center",fontsize=10)
+        ax.text(.5,-.35,"$d$ = "+de(d*100)+" cm",ha="center",fontsize=10)
         ax.set_title("Startposition durch Klicken oder Ziehen auf der Feldachse wählen",fontsize=11)
         ax.plot(x0/d,0,marker="|",ms=22,mew=1.5,color="#888",zorder=3)
-        ax.text(x0/d,-.17,"x₀",ha="center",color="#666",fontsize=10)
+        ax.text(x0/d,-.17,"$x_0$",ha="center",color="#666",fontsize=10)
         graph.clear()
         ts=np.linspace(0,T,401);xs,vs=trajectory(ts,x0,v0,a)
         p=names.index(plots.value_selected)
         # Choose a readable time unit from the duration.
         unit,factor=("ns",1e9) if T<1e-6 else ("µs",1e6) if T<1e-3 else ("ms",1e3)
         gx=ts*factor;cx=t*factor
-        if p==0:gy=xs*100;cy=x*100;yl="x / cm"
-        elif p==1:gy=vs/1000;cy=v/1000;yl="v / (km/s)"
+        if p==0:gy=xs*100;cy=x*100;yl="$x$ / cm"
+        elif p==1:gy=vs/1000;cy=v/1000;yl="$v$ / (km/s)"
         elif p==2:
             scale=max(1.,10.**int(np.floor(np.log10(abs(a))))) if a else 1.
             gy=np.full_like(ts,a/scale);cy=a/scale
-            yl="a / ("+sci(scale,0)+" m/s²)" if scale>1 else "a / (m/s²)"
+            yl="$a$ / ("+sci(scale,0)+" m/s²)" if scale>1 else "$a$ / (m/s²)"
         else:
-            gx=xs*100;cx=x*100;gy=.5*m*vs*vs/ELEM;cy=Ek/ELEM;yl="Eₖᵢₙ / eV"
+            gx=xs*100;cx=x*100;gy=.5*m*vs*vs/ELEM;cy=Ek/ELEM;yl="$E_{\\mathrm{kin}}$ / eV"
         graph.plot(gx,gy,color="#245d9b",lw=2.2)
         graph.plot(cx,cy,"o",color="#c93636",ms=7)
-        graph.set(xlabel="x / cm" if p==3 else "t / "+unit,ylabel=yl)
+        graph.set(xlabel="$x$ / cm" if p==3 else "$t$ / "+unit,ylabel=yl)
         graph.grid(alpha=.22)
         for axis in (graph.xaxis,graph.yaxis):
             axis.set_major_formatter(FuncFormatter(lambda v,p:de(v,3)))
-        status.set_text("E = "+de(U/d/1000)+" kV/m     |     v = "+de(v/1000,1)+" km/s     |     Eₖᵢₙ = "+de(Ek/ELEM,2)+" eV")
-        info.set_text("x₀ = "+de(x0*100)+" cm   |   a = "+sci(a)+" m/s²   |   F = "+sci(q*U/d)+" N")
+        status.set_text("$E$ = "+de(U/d/1000)+" kV/m     |     $v$ = "+de(v/1000,1)+" km/s     |     $E_{\\mathrm{kin}}$ = "+de(Ek/ELEM,2)+" eV")
+        info.set_text("$x_0$ = "+de(x0*100)+" cm   |   $a$ = "+sci(a)+" m/s²   |   $F$ = "+sci(q*U/d)+" N")
         note.set_text("Platte erreicht." if state["fraction"]>=1 and np.isfinite(end) else "Teilchen ruht." if not np.isfinite(end) else "Zeit: "+de(t*factor)+" / "+de(T*factor)+" "+unit)
         fig.canvas.draw_idle()
     def change(_=None):
