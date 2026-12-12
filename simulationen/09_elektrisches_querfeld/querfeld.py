@@ -99,7 +99,7 @@ def main():
     fig.text(.77,.35,"Diagramm / Steuerung",weight="bold")
     names=["Bahn $y(x)$","Ort $x(t)$, $y(t)$","Geschwindigkeit $v_x(t)$, $v_y(t)$","Beschleunigung $a_y(t)$","Kinetische Energie $E_{\\mathrm{kin}}(t)$"]
     plots=RadioButtons(fig.add_axes([.77,.17,.22,.16]),names)
-    start=Button(fig.add_axes([.31,.055,.13,.04]),"Star$t$ / Neustart")
+    start=Button(fig.add_axes([.31,.055,.13,.04]),"Start / Neustart")
     pause=Button(fig.add_axes([.45,.055,.12,.04]),"Pause")
     reset=Button(fig.add_axes([.58,.055,.14,.04]),"Zurücksetzen")
     fig.text(.035,.018,"$U$ = Potential unten − Potential oben. Klassisches Modell: homogenes Innenfeld, außerhalb feldfrei, keine Randfelder. Animation in Zeitlupe.",fontsize=9)
@@ -172,7 +172,7 @@ def main():
             graph.plot(tx,xs*100,label="$x$",color="#245d9b")
             graph.plot(tx,ys*100,label="$y$",color="#23834a")
             graph.plot([t*factor]*2,[x*100,y*100],"o",color="#c93636")
-            graph.set(ylabel="Or$t$ / cm")
+            graph.set(ylabel="Ort / cm")
         elif choice==2:
             graph.plot(tx,np.full_like(ts,vx/1000),label="$v_x$",color="#245d9b")
             graph.plot(tx,vys/1000,label="$v_y$",color="#23834a")
