@@ -88,21 +88,21 @@ def main():
     note=fig.text(.60,.405,"",fontsize=10)
     fig.text(.035,.35,"Teilchen / Darstellung",weight="bold")
     particles=RadioButtons(fig.add_axes([.035,.225,.24,.11]),list(PARTICLES))
-    checks=CheckButtons(fig.add_axes([.035,.075,.25,.135]),["Elektrisches Feld","Geschwindigkeit v","Komponenten vₓ, vᵧ","Kraft F und Beschleunigung a","Gesamte Bahn"],[True,True,True,True,True])
+    checks=CheckButtons(fig.add_axes([.035,.075,.25,.135]),["Elektrisches Feld","Geschwindigkeit $v$","Komponenten $v_x$, $v_y$","Kraft $F$ und Beschleunigung $a$","Gesamte Bahn"],[True,True,True,True,True])
     fig.text(.31,.35,"Versuchsparameter",weight="bold")
-    specs=[("Spannung U / V",-1000,1000,20,10),("Plattenabstand d / cm",2,12,4,.5),("Plattenlänge L / cm",4,20,10,.5),("Anfangsgeschw. v₀ / km/s",500,10000,5000,100),("Eintrittswinkel α / °",-45,45,0,1),("Startposition x₀ / % von L",.5,99.5,2,.5),("Startposition y₀ / % von d",-49.5,49.5,0,.5)]
+    specs=[("Spannung $U$ / V",-1000,1000,20,10),("Plattenabstand $d$ / cm",2,12,4,.5),("Plattenlänge $L$ / cm",4,20,10,.5),("Anfangsgeschw. $v_0$ / km/s",500,10000,5000,100),("Eintrittswinkel $\\alpha$ / °",-45,45,0,1),("Startposition $x_0$ / % von $L$",.5,99.5,2,.5),("Startposition $y_0$ / % von $d$",-49.5,49.5,0,.5)]
     sliders=[]
     for j,(name,lo,hi,start,step) in enumerate(specs):
         y=.312-j*.034
         fig.text(.30,y+.009,name,fontsize=9,va="center")
         sliders.append(GermanSlider(fig.add_axes([.49,y,.23,.019]),"",lo,hi,valinit=start,valstep=step))
     fig.text(.77,.35,"Diagramm / Steuerung",weight="bold")
-    names=["Bahn y(x)","Ort x(t), y(t)","Geschwindigkeit vₓ(t), vᵧ(t)","Beschleunigung aᵧ(t)","Kinetische Energie Eₖᵢₙ(t)"]
+    names=["Bahn $y(x)$","Ort $x(t)$, $y(t)$","Geschwindigkeit $v_x(t)$, $v_y(t)$","Beschleunigung $a_y(t)$","Kinetische Energie $E_{\\mathrm{kin}}(t)$"]
     plots=RadioButtons(fig.add_axes([.77,.17,.22,.16]),names)
-    start=Button(fig.add_axes([.31,.055,.13,.04]),"Start / Neustart")
+    start=Button(fig.add_axes([.31,.055,.13,.04]),"Star$t$ / Neustart")
     pause=Button(fig.add_axes([.45,.055,.12,.04]),"Pause")
     reset=Button(fig.add_axes([.58,.055,.14,.04]),"Zurücksetzen")
-    fig.text(.035,.018,"U = Potential unten − Potential oben. Klassisches Modell: homogenes Innenfeld, außerhalb feldfrei, keine Randfelder. Animation in Zeitlupe.",fontsize=9)
+    fig.text(.035,.018,"$U$ = Potential unten − Potential oben. Klassisches Modell: homogenes Innenfeld, außerhalb feldfrei, keine Randfelder. Animation in Zeitlupe.",fontsize=9)
     state={"fraction":0.,"running":False,"busy":False}
     def params():
         U,dc,Lc,v,angle,xp,yp=[s.val for s in sliders]
@@ -121,7 +121,7 @@ def main():
         # Uniform geometric scale on both axes.
         ylim=max(d*.85,float(np.max(np.abs(ys)))*1.12,L*.21)
         ax.clear()
-        ax.set(xlim=(-.12*L,p["screen"]+.12*L),ylim=(-ylim,ylim),aspect="equal",xlabel="x / cm",ylabel="y / cm")
+        ax.set(xlim=(-.12*L,p["screen"]+.12*L),ylim=(-ylim,ylim),aspect="equal",xlabel="$x$ / cm",ylabel="$y$ / cm")
         ax.xaxis.set_major_formatter(FuncFormatter(lambda v,pos:de(v*100,1)))
         ax.yaxis.set_major_formatter(FuncFormatter(lambda v,pos:de(v*100,1)))
         ax.grid(alpha=.15)
@@ -140,7 +140,7 @@ def main():
         if field and p["U"]:
             s=np.sign(p["U"])
             for j,xx in enumerate(np.linspace(.1*L,.9*L,7)):
-                arrow(xx,-s*.35*d,0,s*.7*d,"#245d9b","E" if j==0 else "")
+                arrow(xx,-s*.35*d,0,s*.7*d,"#245d9b","$E$" if j==0 else "")
         ax.axvline(p["screen"],color="#666",lw=2,ls=":")
         ax.text(p["screen"],ylim*.85,"Schirm",ha="right",fontsize=9)
         if full:ax.plot(xs,ys,"--",color="#8c9fb3",lw=1.4,zorder=3)
@@ -151,13 +151,13 @@ def main():
         ax.scatter(x,y,s=180,color="#345eac" if p["q"]<0 else "#bd4b36",zorder=8)
         ax.text(x,y,"−" if p["q"]<0 else "+" if p["q"]==ELEM else "2+",ha="center",va="center",color="white",fontsize=9,zorder=9)
         k=.22*L/vmax
-        if velocity:arrow(x,y,k*vx,k*vy,"#23834a","v")
+        if velocity:arrow(x,y,k*vx,k*vy,"#23834a","$v$")
         if components:
-            arrow(x,y,k*vx,0,"#467c51","vₓ")
-            arrow(x+k*vx,y,0,k*vy,"#467c51","vᵧ")
+            arrow(x,y,k*vx,0,"#467c51","$v_x$")
+            arrow(x+k*vx,y,0,k*vy,"#467c51","$v_y$")
         active=(t<p["t1"] or p["hit"]) and p["a"]!=0
         if force and active:
-            arrow(x,y,0,np.sign(p["a"])*.18*L,"#c93636","F, a")
+            arrow(x,y,0,np.sign(p["a"])*.18*L,"#c93636","$F$, $a$")
         ax.set_title("Startpunkt im Kondensator durch Klicken oder Ziehen wählen",fontsize=10)
         graph.clear()
         choice=names.index(plots.value_selected)
@@ -166,18 +166,18 @@ def main():
         if choice==0:
             graph.plot(xs*100,ys*100,color="#245d9b")
             graph.plot(x*100,y*100,"o",color="#c93636")
-            graph.set(xlabel="x / cm",ylabel="y / cm")
+            graph.set(xlabel="$x$ / cm",ylabel="$y$ / cm")
             graph.axvline(L*100,color="#888",ls="--",lw=.8)
         elif choice==1:
-            graph.plot(tx,xs*100,label="x",color="#245d9b")
-            graph.plot(tx,ys*100,label="y",color="#23834a")
+            graph.plot(tx,xs*100,label="$x$",color="#245d9b")
+            graph.plot(tx,ys*100,label="$y$",color="#23834a")
             graph.plot([t*factor]*2,[x*100,y*100],"o",color="#c93636")
-            graph.set(ylabel="Ort / cm")
+            graph.set(ylabel="Or$t$ / cm")
         elif choice==2:
-            graph.plot(tx,np.full_like(ts,vx/1000),label="vₓ",color="#245d9b")
-            graph.plot(tx,vys/1000,label="vᵧ",color="#23834a")
+            graph.plot(tx,np.full_like(ts,vx/1000),label="$v_x$",color="#245d9b")
+            graph.plot(tx,vys/1000,label="$v_y$",color="#23834a")
             graph.plot([t*factor]*2,[vx/1000,vy/1000],"o",color="#c93636")
-            graph.set(ylabel="v / (km/s)")
+            graph.set(ylabel="$v$ / (km/s)")
         elif choice==3:
             scale=max(1.,10.**np.floor(np.log10(abs(p["a"])))) if p["a"] else 1.
             graph.plot([0,p["t1"]*factor],[p["a"]/scale]*2,color="#245d9b")
@@ -185,25 +185,25 @@ def main():
                 graph.plot([p["t1"]*factor]*2,[p["a"]/scale,0],color="#245d9b")
                 graph.plot([p["t1"]*factor,p["T"]*factor],[0,0],color="#245d9b")
             graph.plot(t*factor,p["a"]/scale if active else 0,"o",color="#c93636")
-            graph.set(ylabel="aᵧ / ("+(sci(scale,0)+" " if scale>1 else "")+"m/s²)")
+            graph.set(ylabel="$a_y$ / ("+(sci(scale,0)+" " if scale>1 else "")+"m/s²)")
         else:
             energies=.5*p["m"]*(vx*vx+vys*vys)/ELEM
             graph.plot(tx,energies,color="#245d9b")
             graph.plot(t*factor,.5*p["m"]*(vx*vx+vy*vy)/ELEM,"o",color="#c93636")
-            graph.set(ylabel="Eₖᵢₙ / eV")
+            graph.set(ylabel="$E_{\\mathrm{kin}}$ / eV")
         if choice!=0:
-            graph.set_xlabel("t / "+unit)
+            graph.set_xlabel("$t$ / "+unit)
             graph.axvline(p["t1"]*factor,color="#888",ls="--",lw=.8)
         if choice in (1,2):graph.legend(fontsize=9)
         graph.grid(alpha=.22)
         for axis in (graph.xaxis,graph.yaxis):axis.set_major_formatter(FuncFormatter(lambda v,pos:de(v,3)))
-        status.set_text("E = "+de(p["U"]/d/1000)+" kV/m    |    vₓ = "+de(vx/1000,1)+" km/s    |    vᵧ = "+de(vy/1000,1)+" km/s")
-        info.set_text("x₀ = "+de(p["x0"]*100)+" cm; y₀ = "+de(p["y0"]*100)+" cm   |   aᵧ im Feld = "+sci(p["a"])+" m/s²\nFᵧ im Feld = "+sci(p["q"]*p["U"]/d)+" N")
+        status.set_text("$E$ = "+de(p["U"]/d/1000)+" kV/m    |    $v_x$ = "+de(vx/1000,1)+" km/s    |    $v_y$ = "+de(vy/1000,1)+" km/s")
+        info.set_text("$x_0$ = "+de(p["x0"]*100)+" cm; $y_0$ = "+de(p["y0"]*100)+" cm   |   $a_y$ im Feld = "+sci(p["a"])+" m/s²\n$F_y$ im Feld = "+sci(p["q"]*p["U"]/d)+" N")
         if p["hit"]:
             note.set_text("Plattenkollision: kein Austritt aus dem Feld.\n"+("Platte erreicht." if state["fraction"]>=1 else "Zeit: "+de(t*factor)+" "+unit))
         else:
             _,screen_y,_=trajectory(p,p["T"])
-            note.set_text("Austritt: y = "+de(p["y1"]*100)+" cm; α = "+de(np.rad2deg(np.arctan2(p["vy1"],vx)),1)+"°\nSchirm: y = "+de(screen_y*100)+" cm; Δy = "+de((screen_y-p["y0"])*100)+" cm")
+            note.set_text("Austritt: $y$ = "+de(p["y1"]*100)+" cm; $\\alpha$ = "+de(np.rad2deg(np.arctan2(p["vy1"],vx)),1)+"°\nSchirm: $y$ = "+de(screen_y*100)+" cm; $\\Delta y$ = "+de((screen_y-p["y0"])*100)+" cm")
         fig.canvas.draw_idle()
     def change(_=None):
         if state["busy"]:return
