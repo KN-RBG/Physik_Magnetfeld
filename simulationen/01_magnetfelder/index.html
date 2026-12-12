@@ -12,6 +12,37 @@
 <p><small>Modelle wie in Python: ideale Dipole außerhalb des Magnetkörpers, unendlich lange Leiter und Biot–Savart-Integration für Kreisströme. Feldlinien sind Konturen der magnetischen Flussfunktion. Punkt/Kreuz: technische Stromrichtung aus/in die Ebene. Elektronenbewegung entgegengesetzt. Erdmagnetfeld nicht berücksichtigt.</small></p></main>
 <script>
 "use strict";
+
+/* Physikalische Typografie: Formelzeichen kursiv, Einheiten aufrecht. */
+const physicsSymbols = {
+ "Eₖᵢₙ":["E","kin",false],"Fₑₗ":["F","el",false],"Fₗ":["F","L",false],"Uₕ":["U","H",false],"vᴅ":["v","D",false],"μᵣ":["μ","r",false],"μ₀":["μ","0",false],"Bᵣ":["B","r",false],"Hc,B":["H","c,B",false],
+ "I₁":["I","1",false],"I₂":["I","2",false],"F₁":["F","1",false],"F₂":["F","2",false],"B₁":["B","1",false],"B₂":["B","2",false],"B1":["B","1",false],"B2":["B","2",false],"v₀":["v","0",false],"x₀":["x","0",false],"y₀":["y","0",false],"vₓ":["v","x",true],"vᵧ":["v","y",true],"aₓ":["a","x",true],"aᵧ":["a","y",true],"Fᵧ":["F","y",true],"Bₓ":["B","x",true]
+};
+const physicsPattern=/(Eₖᵢₙ|Fₑₗ|Fₗ|Uₕ|vᴅ|μᵣ|μ₀|Bᵣ|Hc,B|I₁|I₂|F₁|F₂|B₁|B₂|B1|B2|v₀|x₀|y₀|vₓ|vᵧ|aₓ|aᵧ|Fᵧ|Bₓ|Δy|[A-Za-zατμωπ]+)/gu;
+const symbolSet=new Set(["B","E","F","H","M","I","U","N","R","L","d","l","n","q","m","v","a","t","x","y","z","α","τ","μ","ω","π","e"]);
+function physicsParts(s){
+ s=String(s);let parts=[],last=0;
+ for(const hit of s.matchAll(physicsPattern)){let token=hit[0],i=hit.index,j=i+token.length,prev=s.slice(0,i),next=s.slice(j),is=!!physicsSymbols[token]||symbolSet.has(token)||token==="Δy";
+ // Only formula contexts. SI units after numbers or slashes must remain upright.
+ if(!physicsSymbols[token]&&token!=="Δy"){
+   if(/[\p{L}\p{N}]/u.test(s[i-1]||"")&&!/[+−]/.test(s[i-1]))is=false;
+   if(/[\p{L}\p{N}]/u.test(s[j]||""))is=false;
+   if(/(?:\d|[⁰¹²³⁴⁵⁶⁷⁸⁹])\s*$/.test(prev)&&/^[mNsAHzT]$/.test(token))is=false;
+   if(/\/\s*\(?\s*$/.test(prev)&&/^(m|N|A|T)$/.test(token))is=false;
+   if(/^\s*\/\s*(?:s|m)(?:\b|²|³)/.test(next)&&token==="m")is=false;
+ }
+ if(!is)continue;
+ if(i>last)parts.push({s:s.slice(last,i)});
+ let a=physicsSymbols[token];
+ if(a){parts.push({s:a[0],i:true},{s:a[1],i:a[2],sub:true})}
+ else if(token==="Δy")parts.push({s:"Δ"},{s:"y",i:true});
+ else parts.push({s:token,i:true});
+ last=j;
+ }if(last<s.length)parts.push({s:s.slice(last)});return parts;
+}
+function physicsText(el,s){el.replaceChildren();for(const p of physicsParts(s)){if(!p.i&&!p.sub){el.append(document.createTextNode(p.s));continue}let n=document.createElement(p.sub?"sub":"i");n.style.fontStyle=p.i?"italic":"normal";n.textContent=p.s;el.append(n)}}
+function physicsCanvas(c,s,x,y,maxWidth){let parts=physicsParts(s);if(!parts.some(p=>p.i||p.sub)){if(maxWidth===undefined)c.fillText(String(s),x,y);else c.fillText(String(s),x,y,maxWidth);return}let old=c.font,align=c.textAlign,base=c.textBaseline,size=Number((old.match(/([0-9.]+)px/)||[])[1])||15;let normal=old.replace(/\b(?:italic|oblique)\s+/g,"");function font(p){return (p.i?"italic ":"")+normal.replace(/[0-9.]+px/, (p.sub?size*.73:size)+"px")}let widths=parts.map(p=>{c.font=font(p);return c.measureText(p.s).width}),total=widths.reduce((a,b)=>a+b,0);let dx=align==="center"?-total/2:align==="right"||align==="end"?-total:0;c.textAlign="left";for(let j=0;j<parts.length;j++){let p=parts[j];c.font=font(p);c.fillText(p.s,x+dx,y+(p.sub?size*.23:0));dx+=widths[j]}c.font=old;c.textAlign=align;c.textBaseline=base}
+
 const $=id=>document.getElementById(id),MU=4*Math.PI*1e-7,R=.36,M=121,L=1.6,H=2*L/(M-1),W=760,P=44,S=(W-2*P)/(2*L);
 const C=$("field").getContext("2d"),O=$("probe").getContext("2d"),px=x=>P+(x+L)*S,py=y=>P+(L-y)*S;
 const trig=Array.from({length:100},(_,j)=>[Math.cos(j*2*Math.PI/100),Math.sin(j*2*Math.PI/100)]);
@@ -45,13 +76,13 @@ function contours(f,color,count=17){
  }C.stroke();for(let a of arrows)arrow(C,...a,color,5);
  }}
 function body(g,w){C.textAlign="center";C.textBaseline="middle";C.font="bold 13px system-ui";
- for(let j=0;j<g.centers.length;j++){let x=g.centers[j],v=w[j];if(g.type==="dipole"){for(let side of [-1,1]){let north=side*v>0;C.fillStyle=v===0?"#888":north?"#cf4444":"#437bc1";C.fillRect(px(x+(side<0?-.32:0)),py(.13),.32*S,.26*S);C.fillStyle="white";C.fillText(v===0?"–":north?"N":"S",px(x+side*.16),py(0))}}
- else for(let y of g.type==="wire"?[0]:[-R,R]){let sign=g.type==="wire"?v:v*Math.sign(y);C.beginPath();C.arc(px(x),py(y),(g.type==="wire"?.04:.025)*S,0,2*Math.PI);C.fillStyle="white";C.fill();C.strokeStyle="#222";C.stroke();C.fillStyle="#222";C.fillText(sign>0?"•":sign<0?"×":"–",px(x),py(y))}}
+ for(let j=0;j<g.centers.length;j++){let x=g.centers[j],v=w[j];if(g.type==="dipole"){for(let side of [-1,1]){let north=side*v>0;C.fillStyle=v===0?"#888":north?"#cf4444":"#437bc1";C.fillRect(px(x+(side<0?-.32:0)),py(.13),.32*S,.26*S);C.fillStyle="white";physicsCanvas(C,v===0?"–":north?"N":"S",px(x+side*.16),py(0))}}
+ else for(let y of g.type==="wire"?[0]:[-R,R]){let sign=g.type==="wire"?v:v*Math.sign(y);C.beginPath();C.arc(px(x),py(y),(g.type==="wire"?.04:.025)*S,0,2*Math.PI);C.fillStyle="white";C.fill();C.strokeStyle="#222";C.stroke();C.fillStyle="#222";physicsCanvas(C,sign>0?"•":sign<0?"×":"–",px(x),py(y))}}
 }
 function labels(){let g=geometry();for(let id of ["i","k","d","n"])$(id+"o").textContent=Number($(id).value).toLocaleString("de-DE");$("ilabel").textContent=g.mode<2?"Magnetstärke (Modell)":"I / A";$("dlabel").textContent=g.mode===5?"Spulenlänge / m":"Abstand / m";$("kr").hidden=!(g.mode===1||g.mode===3);$("dr").hidden=!(g.mode===1||g.mode===3||g.mode===5);$("nr").hidden=g.mode!==5;$("er").hidden=g.centers.length<2;$("view").textContent=g.type==="wire"?"Querschnitt senkrecht zum Leiter":"Längsschnitt / Symmetrieebene"}
 function draw(){labels();let g=geometry(),parts=grid(g).parts,w=weights(g);total=sum(parts,w);C.clearRect(0,0,W,W);C.fillStyle="white";C.fillRect(0,0,W,W);C.lineWidth=1;C.font="12px system-ui";C.textAlign="center";C.textBaseline="top";
- for(let x=-1.5;x<=1.51;x+=.5){C.strokeStyle="#e4e9ef";C.beginPath();C.moveTo(px(x),P);C.lineTo(px(x),W-P);C.moveTo(P,py(x));C.lineTo(W-P,py(x));C.stroke();C.fillStyle="#536478";C.fillText(x.toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1}),px(x),W-P+8);C.fillText(x.toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1}),P-22,py(x)-6)}
- C.strokeStyle="#a5b0bd";C.strokeRect(P,P,W-2*P,W-2*P);C.fillStyle="#536478";C.fillText("x / m",W/2,W-17);C.fillText("y / m",24,15);C.save();C.beginPath();C.rect(P,P,W-2*P,W-2*P);C.clip();
+ for(let x=-1.5;x<=1.51;x+=.5){C.strokeStyle="#e4e9ef";C.beginPath();C.moveTo(px(x),P);C.lineTo(px(x),W-P);C.moveTo(P,py(x));C.lineTo(W-P,py(x));C.stroke();C.fillStyle="#536478";physicsCanvas(C,x.toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1}),px(x),W-P+8);physicsCanvas(C,x.toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1}),P-22,py(x)-6)}
+ C.strokeStyle="#a5b0bd";C.strokeRect(P,P,W-2*P,W-2*P);C.fillStyle="#536478";physicsCanvas(C,"x / m",W/2,W-17);physicsCanvas(C,"y / m",24,15);C.save();C.beginPath();C.rect(P,P,W-2*P,W-2*P);C.clip();
  if($("lines").checked)contours(total,"#245d9b");if($("individual").checked&&parts.length>1)parts.forEach((p,j)=>{if(w[j])contours(sum([p],[w[j]]),j%2?"#44966b":"#cb7330",7)});
  if($("vectors").checked)for(let j=3;j<M;j+=6)for(let i=3;i<M;i+=6){let k=j*M+i;arrow(C,px(-L+i*H),py(-L+j*H),total.a[k],-total.b[k],"#777",6)}
  body(g,w);C.restore();drawProbe()}
@@ -62,4 +93,9 @@ $("probe").addEventListener("pointerdown",e=>{if(!$("compass").checked)return;dr
 for(let id of ["i","k","d","n"]){$(id).addEventListener("input",labels);$(id).addEventListener("change",draw)}for(let id of ["mode","lines","vectors","individual"])$(id).addEventListener("change",draw);$("compass").addEventListener("change",drawProbe);
 $("reset").onclick=()=>{$("mode").selectedIndex=0;for(let [id,v] of Object.entries({i:2,k:1,d:1.2,n:8}))$(id).value=v;for(let id of ["lines","compass","vectors","individual"])$(id).checked=id==="lines"||id==="compass";probe=[.8,.65];draw()};
 draw();
+
+const physicsIds=["ilabel","reading"];
+function updatePhysicsOutputs(){for(const id of physicsIds){let el=document.getElementById(id);if(!el)continue;let value=el.textContent;if(el.dataset.physicsValue===value&&el.querySelector("i,sub"))continue;el.dataset.physicsValue=value;physicsText(el,value)}}
+const physicsObserver=new MutationObserver(records=>{physicsObserver.disconnect();try{updatePhysicsOutputs()}finally{for(const id of physicsIds){let el=document.getElementById(id);if(el)physicsObserver.observe(el,{childList:true,characterData:true,subtree:true})}}});
+updatePhysicsOutputs();for(const id of physicsIds){let el=document.getElementById(id);if(el)physicsObserver.observe(el,{childList:true,characterData:true,subtree:true})}
 </script></body></html>
