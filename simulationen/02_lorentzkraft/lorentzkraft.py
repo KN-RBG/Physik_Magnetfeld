@@ -24,7 +24,7 @@ def german_ticks(axis):
 from matplotlib.widgets import Slider, RadioButtons, Button, CheckButtons
 E=1.602176634e-19
 AXES=np.array([[1.,0,0],[-1.,0,0],[0,1.,0],[0,-1.,0],[0,0,1.],[0,0,-1.]])
-NAMES=["+x","−x","+y","−y","+z","−z","Keine Kraft"]
+NAMES=["+$x$","−$x$","+$y$","−$y$","+$z$","−$z$","Keine Kraft"]
 PARTICLES={"Elektron":-E,"Proton":E,"Ion (+2e)":2*E,"Ion (−2e)":-2*E}
 def force(q,v,B):
     return q*np.cross(v,B)
@@ -59,23 +59,23 @@ def main():
     buttons=[Button(fig.add_axes([.035+i*.315,.88,.30,.045]),m) for i,m in enumerate(modes)]
     vr=RadioButtons(fig.add_axes([.035,.32,.105,.29]),NAMES[:6],active=0)
     br=RadioButtons(fig.add_axes([.16,.32,.105,.29]),NAMES[:6],active=2)
-    vl=fig.text(.035,.625,"Richtung v",color="#23834a",weight="bold")
-    bl=fig.text(.16,.625,"Richtung B",color="#235fa8",weight="bold")
+    vl=fig.text(.035,.625,"Richtung $v$",color="#23834a",weight="bold")
+    bl=fig.text(.16,.625,"Richtung $B$",color="#235fa8",weight="bold")
     checks=CheckButtons(fig.add_axes([.035,.225,.23,.065]),["Kraft anzeigen"],[True])
     ans=RadioButtons(fig.add_axes([.035,.32,.23,.29]),NAMES)
     al=fig.text(.035,.625,"Richtung der Kraft",weight="bold")
     check=Button(fig.add_axes([.035,.245,.105,.047]),"Prüfen")
     new=Button(fig.add_axes([.15,.245,.115,.047]),"Neue Aufgabe")
     reset=Button(fig.add_axes([.035,.035,.23,.055]),"Zurücksetzen")
-    specs=[("v / (10⁶ m/s)",0,5,2,.1),("B / mT",0,10,3,.1),("Winkel α / °",0,180,90,1)]
+    specs=[("$v$ / (10⁶ m/s)",0,5,2,.1),("$B$ / mT",0,10,3,.1),("Winkel $\\alpha$ / °",0,180,90,1)]
     sliders=[Slider(fig.add_axes([.52,.29-i*.065,.39,.027]),label,lo,hi,valinit=val,valstep=step)
              for i,(label,lo,hi,val,step) in enumerate(specs)]
-    plotnames=["F gegen v","F gegen B","F gegen α"]
+    plotnames=["$F$ gegen v","$F$ gegen B","$F$ gegen α"]
     plots=RadioButtons(fig.add_axes([.035,.40,.23,.17]),plotnames,active=2)
     pl=fig.text(.035,.59,"Diagramm",weight="bold")
     status=fig.text(.32,.835,"",fontsize=11)
     feedback=fig.text(.32,.12,"",fontsize=11,wrap=True)
-    formula=fig.text(.40,.075,r"$F_L=|q|\,v\,B\,\sin\alpha$",fontsize=17)
+    formula=fig.text(.40,.075,r"$F_{\mathrm{L}}=|q|\,v\,B\,\sin\alpha$",fontsize=17)
     mode=[0];task=[0,2];solved=[False];busy=[False];rng=np.random.default_rng()
     # Auch beim ersten Zeichnen keine Hintergrundkopien überlappender Widgets.
     for widget in (particle,vr,br,ans,checks,plots):
@@ -124,7 +124,7 @@ def main():
             graph.plot(current,F/1e-16,"o",color="#c93636")
             graph.axvline(current,color="#777",ls="--",lw=1)
             graph.set(xlim=(0,x[-1]),ylim=(0,max(.1,float(np.max(y/1e-16))*1.12)),
-                      xlabel=["v / (10⁶ m/s)","B / mT","α / °"][p],ylabel=r"$F_L$ / ($10^{-16}$ N)")
+                      xlabel=["$v$ / (10⁶ m/s)","$B$ / mT","$\\alpha$ / °"][p],ylabel=r"$F_{\mathrm{L}}$ / ($10^{-16}$ N)")
             german_ticks(graph)
             graph.grid(alpha=.25)
             # Gemeinsame physikalische Situation: v entlang x, B in xy-Ebene.
@@ -134,13 +134,13 @@ def main():
             fvec=force(q,vvec,bvec)/(2*E)
             elev,azim=sketch.elev,sketch.azim
             sketch.clear();sketch.view_init(elev=elev,azim=azim)
-            for vec,color,label in [(vvec,"#23834a","v"),(bvec,"#235fa8","B"),(fvec,"#c93636",r"$F_L$")]:
+            for vec,color,label in [(vvec,"#23834a","$v$"),(bvec,"#235fa8","$B$"),(fvec,"#c93636",r"$F_{\mathrm{L}}$")]:
                 if np.linalg.norm(vec)<1e-12:continue
                 sketch.quiver(0,0,0,*vec,color=color,linewidth=2.5,arrow_length_ratio=.18)
                 sketch.text(*(vec*1.1),label,color=color,fontsize=12)
-            sketch.set(xlim=(-1.1,1.1),ylim=(-1.1,1.1),zlim=(-1.1,1.1),xlabel="x",ylabel="y",zlabel="z")
+            sketch.set(xlim=(-1.1,1.1),ylim=(-1.1,1.1),zlim=(-1.1,1.1),xlabel="$x$",ylabel="$y$",zlabel="$z$")
             sketch.set_box_aspect((1,1,1));sketch.set_xticks([]);sketch.set_yticks([]);sketch.set_zticks([])
-            sketch.set_title(f"Vektoren (α = {alpha:.0f}°)",fontsize=10,pad=2)
+            sketch.set_title(f"Vektoren ($\\alpha$ = {alpha:.0f}°)",fontsize=10,pad=2)
             sketch.scatter([0],[0],[0],s=15,color="#333")
             status.set_text(f"Betrag der Lorentzkraft: {scientific_de(F)} N")
             set_feedback("Pfeile: je Größe eigener Maßstab. Verändere jeweils eine Größe.","#333333")
@@ -152,8 +152,8 @@ def main():
             elev,azim=ax.elev,ax.azim
             ax.clear();ax.view_init(elev=elev,azim=azim)
             # Unterschiedliche rein grafische Längen, damit auch parallele Pfeile sichtbar bleiben.
-            items=[(a,"#23834a","v",1.),(c,"#235fa8","B",.78)]
-            if show:items.append((F,"#c93636",r"$F_L$",1.))
+            items=[(a,"#23834a","$v$",1.),(c,"#235fa8","$B$",.78)]
+            if show:items.append((F,"#c93636",r"$F_{\mathrm{L}}$",1.))
             for vec,color,label,length in items:
                 norm=np.linalg.norm(vec)
                 if norm==0:continue
@@ -161,12 +161,12 @@ def main():
                 ax.quiver(0,0,0,*z,color=color,linewidth=2.8,arrow_length_ratio=.14)
                 ax.text(*(z*1.12),label,color=color,fontsize=15)
             ax.scatter([0],[0],[0],color="#333",s=20)
-            ax.set(xlim=(-1.25,1.25),ylim=(-1.25,1.25),zlim=(-1.25,1.25),xlabel="x",ylabel="y",zlabel="z")
+            ax.set(xlim=(-1.25,1.25),ylim=(-1.25,1.25),zlim=(-1.25,1.25),xlabel="$x$",ylabel="$y$",zlabel="$z$")
             ax.set_box_aspect((1,1,1))
             ax.set_title("Mit der Maus drehen – Pfeile zeigen Richtungen")
             suffix=(" | Kraft: "+NAMES[answer(q,u,w)]) if show else " | Kraft ausgeblendet"
             status.set_text(hand+suffix)
-            if not practice:set_feedback("Daumen: v   ·   Zeigefinger: B   ·   Mittelfinger: Kraft","#333333")
+            if not practice:set_feedback("Daumen: $v$   ·   Zeigefinger: $B$   ·   Mittelfinger: Kraft","#333333")
         fig.canvas.draw_idle()
     def fresh(_=None):
         task[:]=rng.integers(0,6,size=2).tolist()
