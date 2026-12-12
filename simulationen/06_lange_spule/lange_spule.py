@@ -122,7 +122,7 @@ def main():
     modes=RadioButtons(fig.add_axes([.035,.225,.26,.085]),["Endliche Luftspule","Ideale lange Spule mit Kern"])
     checks=CheckButtons(fig.add_axes([.035,.105,.25,.10]),["Magnetfeldlinien","Hallsonde","Vergleich mit idealer Spule"],[True,True,True])
     fig.text(.33,.32,"Spulenparameter",weight="bold")
-    specs=[("Windungszahl N",20,1000,200,20),("I / A",-5,5,2,.1),("Länge l / cm",5,40,20,1),("Radius R / cm",1,8,2.5,.5),("Permeabilität μᵣ",0,4,0,.01),("Sondenposition x / cm",-30,30,0,.5)]
+    specs=[("Windungszahl $N$",20,1000,200,20),("$I$ / A",-5,5,2,.1),("Länge $l$ / cm",5,40,20,1),("Radius $R$ / cm",1,8,2.5,.5),("Permeabilität $\\mu_{\\mathrm{r}}$",0,4,0,.01),("Sondenposition $x$ / cm",-30,30,0,.5)]
     sliders=[]
     for j,(name,lo,hi,start,step) in enumerate(specs):
         y=.278-j*.044
@@ -130,7 +130,7 @@ def main():
         cls=MuSlider if j==4 else GermanSlider
         sliders.append(cls(fig.add_axes([.46,y,.25,.022]),"",lo,hi,valinit=start,valstep=step))
     fig.text(.79,.32,"Diagramm",weight="bold")
-    names=["B entlang der Achse","B gegen N","B gegen I","B gegen l","B gegen R","B gegen μᵣ"]
+    names=["$B$ entlang der Achse","$B$ gegen $N$","$B$ gegen $I$","$B$ gegen $l$","$B$ gegen $R$","$B$ gegen $\\mu_{\\mathrm{r}}$"]
     plots=RadioButtons(fig.add_axes([.79,.11,.18,.19]),names)
     reset=Button(fig.add_axes([.79,.045,.18,.043]),"Zurücksetzen")
     fig.text(.035,.04,"Hallsonde auf der Achse mit der Maus verschieben.",fontsize=10)
@@ -176,17 +176,17 @@ def main():
         if probe:
             ax.plot(x,0,"s",ms=9,color="#23834a",zorder=8)
             ax.annotate("Hallsonde",(x,0),xytext=(0,12),textcoords="offset points",ha="center",color="#23834a",fontsize=10,zorder=9)
-        ax.set(xlim=(-.30,.30),ylim=(-.13,.13),aspect="equal",xlabel="x / cm",ylabel="y / cm")
+        ax.set(xlim=(-.30,.30),ylim=(-.13,.13),aspect="equal",xlabel="$x$ / cm",ylabel="$y$ / cm")
         ax.xaxis.set_major_formatter(FuncFormatter(lambda v,p:de(v*100,1)))
         ax.yaxis.set_major_formatter(FuncFormatter(lambda v,p:de(v*100,1)))
         ax.set_title("Ideales Innenfeld (Außenfeld nicht modelliert)" if core else "Berechnetes Feld im Längsschnitt",fontsize=11)
-        status.set_text("B an der Sonde: "+(de(bprobe*1000)+" mT" if np.isfinite(bprobe) else "außerhalb des Modellbereichs")+"     |     B in der Mitte: "+de(bcenter*1000)+" mT")
+        status.set_text("$B$ an der Sonde: "+(de(bprobe*1000)+" mT" if np.isfinite(bprobe) else "außerhalb des Modellbereichs")+"     |     $B$ in der Mitte: "+de(bcenter*1000)+" mT")
         if core:
-            info.set_text("Linearer Kern: μᵣ = "+de(mur,1)+"   |   Keine Sättigung, keine Entmagnetisierung.")
-            note.set_text("Ideales Modell: "+r"$B=\mu_0\mu_r NI/l$"+"\nNur Innenfeld gültig; große B-Werte sind formale Modellwerte.")
+            info.set_text("Linearer Kern: $\\mu_{\\mathrm{r}}$ = "+de(mur,1)+"   |   Keine Sättigung, keine Entmagnetisierung.")
+            note.set_text("Ideales Modell: "+r"$B=\mu_0\mu_{\mathrm{r}} NI/l$"+"\nNur Innenfeld gültig; große $B$-Werte sind formale Modellwerte.")
         else:
             ratio=1/np.sqrt(1+(2*R/L)**2)
-            info.set_text("l / R = "+de(L/R)+"   |   B(Mitte) / B(ideal) = "+de(ratio*100,1)+" %   |   μᵣ = 1")
+            info.set_text("$l/R$ = "+de(L/R)+"   |   $B_{\\mathrm{Mitte}}/B_{\\mathrm{ideal}}$ = "+de(ratio*100,1)+" %   |   $\\mu_{\\mathrm{r}}$ = 1")
             note.set_text("Luftspule: endliche Länge, gleichmäßig verteilte Windungen.\n"+r"$B_{\mathrm{ideal}}=\mu_0 NI/l$"+" = "+de(b0*1000)+" mT")
         graph.clear();p=names.index(plots.value_selected)
         if p==0:
@@ -199,7 +199,7 @@ def main():
                 if compare:graph.plot([-L/2*100,L/2*100],[b0*1000]*2,"--",color="#888",label="Ideal (Innenfeld)")
                 graph.axvspan(-L/2*100,L/2*100,color="#a66b35",alpha=.08)
             if probe and np.isfinite(bprobe):graph.plot(x*100,bprobe*1000,"o",color="#23834a")
-            graph.set(xlim=(-30,30),xlabel="x / cm")
+            graph.set(xlim=(-30,30),xlabel="$x$ / cm")
         else:
             lo,hi=[(20,1000),(-5,5),(5,40),(1,8),(1,10000)][p-1]
             xs=np.geomspace(lo,hi,240) if p==5 else np.linspace(lo,hi,240)
@@ -207,7 +207,7 @@ def main():
             ll=xs/100 if p==3 else L;rr=xs/100 if p==4 else R
             mm=xs if p==5 else mur
             if p==5 and not core:
-                graph.text(.5,.5,"Für μᵣ ≠ 1 bitte Kernmodell wählen.",ha="center",va="center",transform=graph.transAxes)
+                graph.text(.5,.5,"Für $\\mu_{\\mathrm{r}}$ ≠ 1 bitte Kernmodell wählen.",ha="center",va="center",transform=graph.transAxes)
                 graph.set_xscale("log");graph.set_xlim(1,10000)
             else:
                 ys=(ideal(nn,ii,ll,mm)+np.zeros_like(xs)) if core else axial(0,nn,ii,ll,rr)+np.zeros_like(xs)
@@ -216,8 +216,8 @@ def main():
                 cur=[N,I,L*100,R*100,mur][p-1]
                 graph.plot(cur,bcenter*1000,"o",color="#23834a")
                 if p==5:graph.set_xscale("log")
-            graph.set_xlabel(["N","I / A","l / cm","R / cm","μᵣ"][p-1])
-        graph.set_ylabel("Bₓ / mT" if p==0 else "Bₓ(Mitte) / mT")
+            graph.set_xlabel(["$N$","$I$ / A","$l$ / cm","$R$ / cm","$\\mu_{\\mathrm{r}}$"][p-1])
+        graph.set_ylabel("$B_x$ / mT" if p==0 else "$B_x$(Mitte) / mT")
         graph.axhline(0,color="#777",lw=.7);graph.grid(alpha=.22)
         graph.xaxis.set_major_formatter(FuncFormatter(lambda v,p:de(v,2)))
         graph.yaxis.set_major_formatter(FuncFormatter(lambda v,p:de(v,3)))
