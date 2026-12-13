@@ -92,9 +92,23 @@ def main():
         (r"Anzahl Umläufe",1,5,3,1)]
     sliders=[]
     for i,(label,lo,hi,val,step) in enumerate(specs):
-        yy=.225-i*.043
+        yy=[.225,.182,.139,.081][i]
         fig.text(.26,yy+.01,label,fontsize=10,va="center")
         sliders.append(GermanSlider(fig.add_axes([.45,yy,.22,.022]),"",lo,hi,valinit=val,valstep=step))
+    # Special angles: visible markers and direct selection, retaining 1° steps.
+    angle_slider=sliders[2]
+    angle_ax=angle_slider.ax
+    for degree in (0,90,180):
+        angle_ax.plot([degree,degree],[.0,.22],
+                      transform=angle_ax.get_xaxis_transform(),
+                      color="#25384a",lw=1.6,zorder=6,clip_on=False)
+    angle_buttons=[]
+    for degree,x in zip((0,90,180),(.45,.525,.60)):
+        btn=Button(fig.add_axes([x,.107,.069,.023]),f"{degree}°",
+                   color="#eaf0f6",hovercolor="#c8dcec")
+        btn.label.set_fontsize(9)
+        btn.on_clicked(lambda event,d=degree:angle_slider.set_val(d))
+        angle_buttons.append(btn)
     fig.text(.77,.265,"Darstellung",weight="bold")
     checks=CheckButtons(fig.add_axes([.77,.10,.20,.145]),[r"Magnetfeld $B$",r"Geschwindigkeit $v$",r"Lorentzkraft $F_\mathrm{L}$","Komponenten","Gesamte Bahn"],[True,True,True,False,True])
     play=Button(fig.add_axes([.04,.035,.15,.042]),"Pause")
