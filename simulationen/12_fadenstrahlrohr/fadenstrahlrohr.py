@@ -96,7 +96,7 @@ def main():
     fig=plt.figure(figsize=(16,9))
     fig.suptitle("Fadenstrahlrohr – Bestimmung der spezifischen Elektronenladung",fontsize=17,y=.98)
     ax=fig.add_axes([.045,.39,.39,.49])
-    coil=fig.add_axes([.47,.72,.18,.17])
+    coil=fig.add_axes([.47,.695,.18,.135])
     graph=fig.add_axes([.70,.47,.27,.39])
     table_ax=fig.add_axes([.47,.26,.50,.16])
     status=fig.text(.04,.925,"",fontsize=11,weight="bold")
@@ -115,7 +115,7 @@ def main():
     fig.text(.47,.205,"Messmodus",weight="bold",fontsize=10)
     diagram=RadioButtons(fig.add_axes([.71,.075,.25,.115]),[r"$U_\mathrm{B}$ gegen $r_\mathrm{m}^2$",r"$|I|$ gegen $1/r_\mathrm{m}$",r"$U_\mathrm{B}$ gegen $(Br_\mathrm{m})^2$"],active=2)
     fig.text(.71,.205,"Auswertung",weight="bold",fontsize=10)
-    checks=CheckButtons(fig.add_axes([.47,.46,.19,.22]),
+    checks=CheckButtons(fig.add_axes([.47,.46,.19,.19]),
                         ["Messskala","Radiusmesskreis","Magnetfeldsymbole","Sollwerte zeigen","Ausgleich / Ergebnis"],
                         [True,True,True,False,False])
     record=Button(fig.add_axes([.04,.065,.19,.04]),"Messwert aufnehmen")
@@ -126,7 +126,7 @@ def main():
     prev=Button(fig.add_axes([.47,.01,.065,.025]),"←")
     nxt=Button(fig.add_axes([.54,.01,.065,.025]),"→")
     page=fig.text(.62,.022,"",fontsize=9,va="center")
-    read=fig.text(.47,.91,"",va="top",fontsize=9,linespacing=1.3)
+    read=fig.text(.47,.925,"",va="top",fontsize=9,linespacing=1.3)
     notice=fig.text(.04,.035,"",fontsize=9,color="#43576a")
     data=[]
     state={"busy":False,"drag":False,"selected":None,"page":0,"lock":None}
@@ -173,7 +173,7 @@ def main():
             ax.plot([center[0]*100,center[0]*100+rm*100],[center[1]*100]*2,color="#f5c46b",lw=1.5)
             ax.text((center[0]+rm/2)*100,center[1]*100+.5,r"$r_\mathrm{m}$",color="#f5c46b",ha="center")
             ax.scatter((center[0]+rm)*100,center[1]*100,color="#f5c46b",s=45,zorder=8)
-        coil.clear();coil.set_title("Helmholtzspulenpaar – Seitenansicht",fontsize=11)
+        coil.clear();coil.set_title("Helmholtzspulenpaar",fontsize=10,pad=3)
         coil.set(xlim=(-18,18),ylim=(-18,18),aspect="equal")
         coil.axis("off")
         for z in [-R*50,R*50]:
