@@ -14,7 +14,7 @@ Stand: 12.12.2026. Implementierungsstand siehe Tabelle.
 | 2.6 | Hysterese und Weiss’sche Bezirke | Implementiert; zehn Modelltests bestanden; Browser-Praxistest offen | Überarbeitet, materialabhängige H-Grenzen |
 | 2.7 | Elektrisches Längsfeld | Implementiert; elf Modelltests bestanden; Browser-Praxistest offen | Vom Nutzer nach Ergänzung der Startposition freigegeben |
 | 2.7 | Elektrisches Querfeld | Implementiert; 13 Modelltests bestanden; Browser-Praxistest offen | Vom Nutzer freigegeben |
-| 2.7 | Braun’sche Röhre | Offen | Offen |
+| 2.7 | Braun’sche Röhre | Implementiert; 13 HTML-Modelltests bestanden; Browser-Praxistest offen | Vom Nutzer freigegeben |
 | 2.7 | Kreis- und Schraubenbahnen | Offen | Offen |
 | 2.7 | Fadenstrahlrohr und e/m | Offen | Offen |
 | 2.7 | Magnetische Flasche | Offen | Offen |
@@ -53,7 +53,7 @@ Deutschsprachige Oberfläche, Kursstufe, HTML und bei normalen Simulationen Pyth
 - [ ] Projektzentrale aktualisieren
 
 ## Nächster Schritt
-Braun’sche Röhre: Python-Prototyp; Praxistests der bereits implementierten Simulationen nachholen. Parallel Pilotversuch Fadenstrahlrohr mit wiederverwendbarem Netzgerät.
+Kreis- und Schraubenbahnen: Python-Prototyp; Praxistests der bereits implementierten Simulationen nachholen. Parallel Pilotversuch Fadenstrahlrohr mit wiederverwendbarem Netzgerät.
 
 ## Abnahme je Simulation
 Fachliche Prüfung, Grenzfälle, Bedienbarkeit, Vergleich HTML/Python, Veröffentlichung und Portalverlinkung dokumentieren. Keine Aufgabe als erledigt markieren, bevor sie geprüft ist.
