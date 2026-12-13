@@ -76,7 +76,7 @@ class GermanSlider(Slider):
 def main():
     fig=plt.figure(figsize=(16,9))
     fig.suptitle("Kreis- und Schraubenbahnen geladener Teilchen",fontsize=17,y=.975)
-    ax=fig.add_axes([.055,.38,.43,.48],projection="3d")
+    ax=fig.add_axes([.035,.365,.49,.50],projection="3d")
     top=fig.add_axes([.55,.57,.19,.28])
     side=fig.add_axes([.79,.57,.18,.28])
     read=fig.text(.04,.915,"",fontsize=12,weight="bold")
@@ -149,8 +149,26 @@ def main():
         field,velocity,force,components,full=checks.get_status()
         elev,azim=ax.elev,ax.azim
         ax.clear();ax.view_init(elev=elev,azim=azim)
-        ax.set(xlim=lims[0],ylim=lims[1],zlim=lims[2],xlabel=r"$x$ / "+unit,ylabel=r"$y$ / "+unit,zlabel=r"$z$ / "+unit)
-        ax.set_box_aspect([b-a for a,b in lims])
+        # Equal physical scale with a minimum display width in each direction.
+        # Avoid a narrow 3D box, which causes overlapping tick labels.
+        extent3=max(b-a for a,b in lims)
+        display_limits=[]
+        for lo,hi in lims:
+            mid=(lo+hi)/2
+            half=max((hi-lo)/2,.32*extent3)
+            display_limits.append((mid-half,mid+half))
+        ax.set(xlim=display_limits[0],ylim=display_limits[1],zlim=display_limits[2])
+        ax.set_box_aspect([b-a for a,b in display_limits])
+        ax.set_proj_type("ortho")
+        # Fixed axis key; numeric scales are available in the two projections.
+        ax.set_xticks([]);ax.set_yticks([]);ax.set_zticks([])
+        ax.set_xlabel("");ax.set_ylabel("");ax.set_zlabel("")
+        ax.text2D(.02,.02,r"Achsen: $x$, $y$, $z$  / "+unit,transform=ax.transAxes,fontsize=9)
+        for j,name in enumerate(["x","y","z"]):
+            origin=np.array([v[0] for v in display_limits])
+            end=origin.copy();end[j]=display_limits[j][1]
+            ax.quiver(*origin,*(end-origin),color="#607080",linewidth=.9,arrow_length_ratio=.055)
+            ax.text(*end,"$"+name+"$",color="#405060",fontsize=10)
         ax.set_title("3D-Teilchenbahn (mit Maus drehen)",fontsize=11,pad=12)
         extent=max(b-a for a,b in lims)
         size=extent*.14
@@ -171,7 +189,7 @@ def main():
         if components:
             if vp:vector(point,np.array([u[0],u[1],0])/v*size,"#986bb5",r"$v_\perp$")
             if vz:vector(point,np.array([0,0,u[2]])/v*size,"#526bb4",r"$v_\parallel$")
-        for axis in (ax.xaxis,ax.yaxis,ax.zaxis):axis.set_major_formatter(FuncFormatter(lambda x,pos:de(x,2)));axis.set_major_locator(MaxNLocator(4))
+        for axis in (ax.xaxis,ax.yaxis,ax.zaxis):axis.set_major_formatter(FuncFormatter(lambda x,pos:de(x,2)))
         for A,j,k,title in [(top,0,1,"Querschnitt"),(side,2,0,"Seitenprojektion")]:
             A.clear();A.set_title(title,fontsize=10)
             A.set(xlim=lims[j],ylim=lims[k],xlabel="$"+"xyz"[j]+"$ / "+unit,ylabel="$"+"xyz"[k]+"$ / "+unit)
