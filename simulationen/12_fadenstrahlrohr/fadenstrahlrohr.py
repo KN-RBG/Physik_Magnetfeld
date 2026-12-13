@@ -94,33 +94,42 @@ class GermanSlider(Slider):
 
 def main():
     fig=plt.figure(figsize=(16,9))
-    fig.suptitle("Fadenstrahlrohr – Bestimmung der spezifischen Elektronenladung",fontsize=17,y=.975)
-    ax=fig.add_axes([.045,.34,.49,.55])
-    coil=fig.add_axes([.60,.65,.34,.23])
-    graph=fig.add_axes([.61,.35,.32,.22])
-    status=fig.text(.04,.915,"",fontsize=11,weight="bold")
-    fig.text(.04,.275,"Versuchsparameter",weight="bold")
+    fig.suptitle("Fadenstrahlrohr – Bestimmung der spezifischen Elektronenladung",fontsize=17,y=.98)
+    ax=fig.add_axes([.045,.39,.39,.49])
+    coil=fig.add_axes([.47,.72,.18,.17])
+    graph=fig.add_axes([.70,.47,.27,.39])
+    table_ax=fig.add_axes([.47,.26,.50,.16])
+    status=fig.text(.04,.925,"",fontsize=11,weight="bold")
+    fig.text(.04,.325,"1. Spannung und Strom einstellen",weight="bold")
     controls=[]
     for i,(name,lo,hi,val,step) in enumerate([
         (r"Beschleunigung $U_\mathrm{B}$ / V",100,300,200,5),
         (r"Spulenstrom $I$ / A",-3,3,2,.05),
-        (r"Gemessener Radius $r_\mathrm{m}$ / cm",.5,8,4,.1)]):
-        yy=.235-i*.05
+        (r"Messkreisradius $r_\mathrm{m}$ / cm",.5,8,4,.1)]):
+        yy=.285-i*.045
         fig.text(.04,yy+.012,name,fontsize=10,va="center")
-        controls.append(GermanSlider(fig.add_axes([.245,yy,.22,.022]),"",lo,hi,valinit=val,valstep=step))
-    fig.text(.53,.275,"Darstellung / Messung",weight="bold")
-    checks=CheckButtons(fig.add_axes([.53,.125,.20,.13]),
-                        ["Messskala","Radiusmesskreis","Magnetfeldsymbole","Sollwerte zeigen"],
-                        [True,True,True,False])
-    record=Button(fig.add_axes([.04,.045,.15,.043]),"Messwert aufnehmen")
-    clear=Button(fig.add_axes([.205,.045,.12,.043]),"Messreihe löschen")
-    export=Button(fig.add_axes([.34,.045,.12,.043]),"CSV speichern")
-    reset=Button(fig.add_axes([.53,.045,.16,.043]),"Zurücksetzen")
-    fig.text(.76,.275,"Messwerte",weight="bold")
-    read=fig.text(.76,.25,"",va="top",fontsize=10,linespacing=1.5)
-    notice=fig.text(.04,.016,"",fontsize=9,color="#43576a")
+        controls.append(GermanSlider(fig.add_axes([.225,yy,.18,.022]),"",lo,hi,valinit=val,valstep=step))
+    fig.text(.04,.15,"2. Gelben Kreis an grüne Bahn anpassen (ziehen oder Regler).",fontsize=10)
+    fig.text(.04,.125,"3. Messwert aufnehmen; Parameter ändern und wiederholen.",fontsize=10)
+    mode=RadioButtons(fig.add_axes([.47,.075,.22,.115]),["Freie Messreihe","Spulenstrom konstant","Spannung konstant"])
+    fig.text(.47,.205,"Messmodus",weight="bold",fontsize=10)
+    diagram=RadioButtons(fig.add_axes([.71,.075,.25,.115]),[r"$U_\mathrm{B}$ gegen $r_\mathrm{m}^2$",r"$|I|$ gegen $1/r_\mathrm{m}$",r"$U_\mathrm{B}$ gegen $(Br_\mathrm{m})^2$"],active=2)
+    fig.text(.71,.205,"Auswertung",weight="bold",fontsize=10)
+    checks=CheckButtons(fig.add_axes([.47,.46,.19,.22]),
+                        ["Messskala","Radiusmesskreis","Magnetfeldsymbole","Sollwerte zeigen","Ausgleich / Ergebnis"],
+                        [True,True,True,False,False])
+    record=Button(fig.add_axes([.04,.065,.19,.04]),"Messwert aufnehmen")
+    reset=Button(fig.add_axes([.25,.065,.155,.04]),"Zurücksetzen")
+    remove=Button(fig.add_axes([.47,.225,.15,.027]),"Auswahl löschen")
+    clear=Button(fig.add_axes([.63,.225,.15,.027]),"Messreihe löschen")
+    export=Button(fig.add_axes([.79,.225,.16,.027]),"CSV speichern")
+    prev=Button(fig.add_axes([.47,.01,.065,.025]),"←")
+    nxt=Button(fig.add_axes([.54,.01,.065,.025]),"→")
+    page=fig.text(.62,.022,"",fontsize=9,va="center")
+    read=fig.text(.47,.91,"",va="top",fontsize=9,linespacing=1.3)
+    notice=fig.text(.04,.035,"",fontsize=9,color="#43576a")
     data=[]
-    state={"busy":False}
+    state={"busy":False,"drag":False,"selected":None,"page":0,"lock":None}
 
     def params():
         U,I,rm=[s.val for s in controls]
@@ -131,7 +140,7 @@ def main():
         U,I,rm=params()
         B=field(I);r=radius(U,I)
         p,closed=beam(U,I)
-        grid,measure,field_on,solution=checks.get_status()
+        grid,measure,field_on,solution,fit=checks.get_status()
         ax.clear()
         ax.set_facecolor("#142c28")
         ax.add_patch(Circle((0,0),BULB*100,facecolor="#203b34",edgecolor="#849f99",lw=2))
@@ -163,6 +172,7 @@ def main():
             ax.add_patch(Circle(center*100,rm*100,fill=False,edgecolor="#f5c46b",ls="--",lw=1.5))
             ax.plot([center[0]*100,center[0]*100+rm*100],[center[1]*100]*2,color="#f5c46b",lw=1.5)
             ax.text((center[0]+rm/2)*100,center[1]*100+.5,r"$r_\mathrm{m}$",color="#f5c46b",ha="center")
+            ax.scatter((center[0]+rm)*100,center[1]*100,color="#f5c46b",s=45,zorder=8)
         coil.clear();coil.set_title("Helmholtzspulenpaar – Seitenansicht",fontsize=11)
         coil.set(xlim=(-18,18),ylim=(-18,18),aspect="equal")
         coil.axis("off")
@@ -178,43 +188,115 @@ def main():
             coil.text(0,7,r"$B$",color=BLUE,ha="center")
         coil.annotate("",xy=(R*50,-17),xytext=(-R*50,-17),arrowprops=dict(arrowstyle="<->",color="#49576a"))
         coil.text(0,-15.8,r"$R$",ha="center")
-        graph.clear();graph.set_title("Messreihe: Beschleunigungsspannung gegen " + r"$(Br_\mathrm{m})^2$",fontsize=10)
-        graph.set_xlabel(r"$(Br_\mathrm{m})^2$ / (10⁻⁹ T² m²)",fontsize=9)
-        graph.set_ylabel(r"$U_\mathrm{B}$ / V",fontsize=9);graph.grid(alpha=.22)
+        graph.clear()
+        dmode=[label.get_text() for label in diagram.labels].index(diagram.value_selected)
+        same_I=bool(data) and all(np.isclose(row[1],data[0][1]) for row in data)
+        same_U=bool(data) and all(np.isclose(row[0],data[0][0]) for row in data)
+        graph.set_title("Auswertung der Messreihe",fontsize=10)
+        if dmode==0:
+            xs=np.array([row[3]**2*1e4 for row in data]);ys=np.array([row[0] for row in data])
+            graph.set_xlabel(r"$r_\mathrm{m}^2$ / cm²",fontsize=9)
+            graph.set_ylabel(r"$U_\mathrm{B}$ / V",fontsize=9)
+            valid=same_I
+        elif dmode==1:
+            xs=np.array([1/(row[3]*100) for row in data]);ys=np.array([abs(row[1]) for row in data])
+            graph.set_xlabel(r"$1/r_\mathrm{m}$ / cm⁻¹",fontsize=9)
+            graph.set_ylabel(r"$|I|$ / A",fontsize=9)
+            valid=same_U
+        else:
+            xs=np.array([(row[2]*row[3])**2*1e9 for row in data]);ys=np.array([row[0] for row in data])
+            graph.set_xlabel(r"$(Br_\mathrm{m})^2$ / (10⁻⁹ T² m²)",fontsize=9)
+            graph.set_ylabel(r"$U_\mathrm{B}$ / V",fontsize=9)
+            valid=True
+        graph.grid(alpha=.22)
         graph.xaxis.set_major_locator(MaxNLocator(4));graph.yaxis.set_major_locator(MaxNLocator(4))
         for axis in (graph.xaxis,graph.yaxis):axis.set_major_formatter(FuncFormatter(lambda x,pos:de(x,2)))
+        result=None
         if data:
-            xs=np.array([(row[2]*row[3])**2*1e9 for row in data]);ys=np.array([row[0] for row in data])
             graph.scatter(xs,ys,color=GREEN)
-            xx=np.linspace(0,max(xs)*1.12,80)
-            slope=np.dot(xs,ys)/np.dot(xs,xs)
-            graph.plot(xx,slope*xx,color=GREEN,lw=1)
+            if state["selected"] is not None and state["selected"]<len(data):
+                k=state["selected"];graph.scatter(xs[k],ys[k],facecolors="none",edgecolors=RED,s=95)
+            if fit and valid and len(data)>=2 and np.ptp(xs)>1e-12:
+                slope=np.dot(xs,ys)/np.dot(xs,xs)
+                xx=np.linspace(0,max(xs)*1.12,80)
+                graph.plot(xx,slope*xx,color=GREEN,lw=1)
+                if dmode==0:result=2*slope*1e4/data[0][2]**2
+                elif dmode==1:result=2*data[0][0]/(field(1)*slope*.01)**2
+                else:result=2*slope*1e9
             graph.set_xlim(left=0);graph.set_ylim(bottom=0)
-        else:graph.set(xlim=(0,5),ylim=(0,350))
+        else:graph.set(xlim=(0,5),ylim=(0,350 if dmode!=1 else 3))
+        if data and not valid:graph.set_title("Nur bei konstantem "+("Spulenstrom" if dmode==0 else "Spannung"),fontsize=9)
         status.set_text("Geschlossene Kreisbahn" if closed else "Elektronenstrahl trifft die Glaswand")
-        estimate=specific_charge(U,I,rm)
-        lines=[r"$B$ = "+de(B*1000,3)+" mT",r"$r_\mathrm{m}$ = "+de(rm*100,1)+" cm",
-               r"$e/m_\mathrm{e}$ (Messung):",
-               sci(estimate)+" C/kg" if estimate is not None and closed else "– (keine geschlossene Bahn)",
-               "Messpunkte: "+str(len(data))]
-        if solution:
-            lines += [r"$r$ (Modell) = "+(de(r*100,3)+" cm" if np.isfinite(r) else "–"),
-                      "Referenz: "+sci(E/ME)+" C/kg"]
+        lines=[r"$B$ = "+de(B*1000,3)+" mT  |  "+r"$r_\mathrm{m}$ = "+de(rm*100,1)+" cm"]
+        if solution:lines.append(r"$r$ (Modell) = "+(de(r*100,3)+" cm" if np.isfinite(r) else "–"))
+        if fit:
+            lines.append(r"$e/m_\mathrm{e}$ = "+(sci(result)+" C/kg" if result is not None else "– (mind. 2 verschiedene Messpunkte)"))
         read.set_text("\n".join(lines))
+        table_ax.clear();table_ax.axis("off")
+        table_ax.set_title("Messwerttabelle – Zeile zur Auswahl anklicken",fontsize=10,pad=3)
+        state["page"]=min(state["page"],max(0,(len(data)-1)//5))
+        start=state["page"]*5
+        rows=[[str(k+1),de(row[0],0),de(row[1],2),de(row[2]*1000,3),de(row[3]*100,1)] for k,row in enumerate(data[start:start+5],start)]
+        rows+= [["–"]*5 for _ in range(5-len(rows))]
+        tbl=table_ax.table(cellText=rows,colLabels=["Nr.",r"$U_\mathrm{B}$ / V",r"$I$ / A",r"$B$ / mT",r"$r_\mathrm{m}$ / cm"],cellLoc="center",bbox=[0,0,1,.95])
+        tbl.auto_set_font_size(False);tbl.set_fontsize(9)
+        for (row,col),cell in tbl.get_celld().items():
+            cell.set_edgecolor("#bac5cf")
+            if row==0:cell.set_facecolor("#e8eef4")
+            elif state["selected"]==start+row-1:cell.set_facecolor("#f8dfb0")
+        state["table"]=tbl
+        page.set_text(f"Seite {state['page']+1}/{max(1,(len(data)+4)//5)} · {len(data)} Messwerte")
         fig.canvas.draw_idle()
 
     def changed(_):
+        if state["busy"]:return
+        if state["lock"] is not None:
+            idx=1 if mode.value_selected=="Spulenstrom konstant" else 0
+            if mode.value_selected!="Freie Messreihe" and not np.isclose(controls[idx].val,state["lock"]):
+                state["busy"]=True;controls[idx].set_val(state["lock"]);state["busy"]=False
         notice.set_text("");draw()
+    def mode_changed(_):
+        state["lock"]=None
+        if mode.value_selected!="Freie Messreihe":
+            idx=1 if mode.value_selected=="Spulenstrom konstant" else 0
+            state["lock"]=controls[idx].val
+            diagram.set_active(0 if idx==1 else 1)
+        notice.set_text("Konstanter Parameter gesperrt." if state["lock"] is not None else "Freie Messreihe.")
+        draw()
+    def press(event):
+        if event.inaxes==table_ax and event.button==1:
+            for (row,col),cell in state["table"].get_celld().items():
+                if row>0 and cell.contains(event)[0]:
+                    k=state["page"]*5+row-1
+                    if k<len(data):state["selected"]=k;draw()
+                    return
+        if event.inaxes==ax and event.button==1 and checks.get_status()[1] and controls[1].val:
+            rm=controls[2].val
+            y0=START[1]*100+np.sign(controls[1].val)*rm
+            if abs(np.hypot(event.xdata,event.ydata-y0)-rm)<.65:
+                state["drag"]=True
+    def move(event):
+        if not state["drag"] or event.inaxes!=ax:return
+        x=event.xdata;y=(event.ydata-START[1]*100)*np.sign(controls[1].val)
+        if y>.05:controls[2].set_val(np.clip(round((x*x+y*y)/(2*y),1),.5,8))
+    def release(_):state["drag"]=False
+    def remove_selected(_):
+        k=state["selected"]
+        if k is not None and k<len(data):
+            data.pop(k);state["selected"]=None;draw()
+    def scroll_page(delta):
+        state["page"]=max(0,min(max(0,(len(data)-1)//5),state["page"]+delta));draw()
     def capture(_):
         U,I,rm=params()
         if not I or not beam(U,I)[1]:
             notice.set_text("Messung nicht aufgenommen: Es muss eine geschlossene Kreisbahn vorliegen.")
             fig.canvas.draw_idle();return
         data.append((U,I,field(I),rm,specific_charge(U,I,rm)))
+        state["selected"]=len(data)-1;state["page"]=(len(data)-1)//5
         notice.set_text("Messwert aufgenommen. Den gelben Messkreis zuvor an die leuchtende Bahn anpassen.")
         draw()
     def erase(_):
-        data.clear();notice.set_text("Messreihe gelöscht.");draw()
+        data.clear();state["selected"]=None;state["page"]=0;notice.set_text("Messreihe gelöscht.");draw()
     def save(_):
         if not data:
             notice.set_text("Keine Messwerte vorhanden.");fig.canvas.draw_idle();return
@@ -234,11 +316,15 @@ def main():
     def restore(_):
         state["busy"]=True
         for s in controls:s.reset()
-        for i,(a,b) in enumerate(zip(checks.get_status(),[True,True,True,False])):
+        for i,(a,b) in enumerate(zip(checks.get_status(),[True,True,True,False,False])):
             if a!=b:checks.set_active(i)
-        data.clear();state["busy"]=False;notice.set_text("");draw()
+        mode.set_active(0);diagram.set_active(2)
+        data.clear();state.update(busy=False,selected=None,page=0,lock=None);notice.set_text("");draw()
     for s in controls:s.on_changed(changed)
     checks.on_clicked(draw);record.on_clicked(capture);clear.on_clicked(erase)
+    mode.on_clicked(mode_changed);diagram.on_clicked(draw);remove.on_clicked(remove_selected)
+    prev.on_clicked(lambda _:scroll_page(-1));nxt.on_clicked(lambda _:scroll_page(1))
+    fig.canvas.mpl_connect("button_press_event",press);fig.canvas.mpl_connect("motion_notify_event",move);fig.canvas.mpl_connect("button_release_event",release)
     export.on_clicked(save);reset.on_clicked(restore)
     draw();plt.show()
 
