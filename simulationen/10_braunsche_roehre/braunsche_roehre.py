@@ -87,6 +87,7 @@ def main():
     view=RadioButtons(fig.add_axes([.035,.22,.24,.095]),["Seitenansicht","Draufsicht","3D-Ansicht"])
     mode=RadioButtons(fig.add_axes([.035,.105,.24,.105]),["Gleichspannung","Wechselspannung vertikal","Lissajous-Figuren"])
     checks=CheckButtons(fig.add_axes([.77,.17,.21,.13]),["Elektrische Felder","Nachleuchten","Vollständige Figur"],[True,True,False])
+    deflections=CheckButtons(fig.add_axes([.77,.065,.21,.095]),[r"$U_x$ aktiv",r"$U_y$ aktiv"],[True,True])
     fig.text(.30,.325,"Spannungen und Frequenzen",weight="bold")
     specs=[
         (r"Beschleunigung $U_\mathrm{B}$ / V",200,3000,1000,50),
@@ -109,6 +110,9 @@ def main():
         return [s.val for s in sliders]
     def voltage(t):
         ua,ux,uy,fx,fy,ph=params()
+        enabled_x,enabled_y=deflections.get_status()
+        ux=ux if enabled_x else 0.
+        uy=uy if enabled_y else 0.
         return ua,*voltages(t,["Gleichspannung","Wechselspannung vertikal","Lissajous-Figuren"].index(mode.value_selected),ux,uy,fx,fy,ph)
     def calc(t):
         ua,ux,uy=voltage(t)
@@ -203,10 +207,12 @@ def main():
         view.set_active(0);mode.set_active(0)
         for j,(a,b) in enumerate(zip(checks.get_status(),[True,True,False])):
             if a!=b:checks.set_active(j)
+        for j,enabled in enumerate(deflections.get_status()):
+            if not enabled:deflections.set_active(j)
         state.update(t=0.,trace=[],running=True,busy=False)
         play.label.set_text("Pause");draw()
     for s in sliders:s.on_changed(change)
-    view.on_clicked(draw);mode.on_clicked(change);checks.on_clicked(draw)
+    view.on_clicked(draw);mode.on_clicked(change);checks.on_clicked(draw);deflections.on_clicked(change)
     play.on_clicked(toggle);reset.on_clicked(restore)
     def erase(_):
         state["trace"]=[];draw()
