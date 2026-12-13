@@ -75,15 +75,16 @@ class GermanSlider(Slider):
 
 def main():
     fig=plt.figure(figsize=(16,9))
-    fig.suptitle("Kreis- und Schraubenbahnen geladener Teilchen",fontsize=18,y=.98)
-    ax=fig.add_axes([.025,.36,.56,.52],projection="3d")
-    top=fig.add_axes([.65,.50,.30,.34])
-    side=fig.add_axes([.65,.32,.30,.13])
-    read=fig.text(.04,.90,"",fontsize=12,weight="bold")
-    info=fig.text(.04,.295,"",fontsize=10)
-    fig.text(.035,.22,"Teilchenart",weight="bold")
-    particle=RadioButtons(fig.add_axes([.035,.10,.18,.11]),list(PARTICLES))
-    fig.text(.25,.22,"Parameter",weight="bold")
+    fig.suptitle("Kreis- und Schraubenbahnen geladener Teilchen",fontsize=17,y=.975)
+    ax=fig.add_axes([.055,.38,.43,.48],projection="3d")
+    top=fig.add_axes([.55,.57,.19,.28])
+    side=fig.add_axes([.79,.57,.18,.28])
+    read=fig.text(.04,.915,"",fontsize=12,weight="bold")
+    fig.text(.55,.48,"Messwerte",fontsize=11,weight="bold")
+    info=fig.text(.55,.455,"",fontsize=10,va="top",linespacing=1.6)
+    fig.text(.04,.265,"Teilchenart",weight="bold")
+    particle=RadioButtons(fig.add_axes([.04,.115,.18,.13]),list(PARTICLES))
+    fig.text(.26,.265,"Parameter",weight="bold")
     specs=[
         (r"Flussdichte $B_z$ / mT",-30,30,10,1),
         (r"Geschwindigkeit $v$ / (km/s)",100,3000,1000,50),
@@ -91,15 +92,23 @@ def main():
         (r"Anzahl Umläufe",1,5,3,1)]
     sliders=[]
     for i,(label,lo,hi,val,step) in enumerate(specs):
-        yy=.18-i*.037
-        fig.text(.25,yy+.01,label,fontsize=10,va="center")
-        sliders.append(GermanSlider(fig.add_axes([.48,yy,.22,.022]),"",lo,hi,valinit=val,valstep=step))
-    checks=CheckButtons(fig.add_axes([.77,.10,.20,.13]),[r"Magnetfeld $B$",r"Geschwindigkeit $v$",r"Lorentzkraft $F_\mathrm{L}$","Komponenten","Gesamte Bahn"],[True,True,True,False,True])
-    play=Button(fig.add_axes([.035,.035,.15,.042]),"Pause")
-    reset=Button(fig.add_axes([.25,.035,.15,.042]),"Zurücksetzen")
-    restart=Button(fig.add_axes([.43,.035,.15,.042]),"Neu starten")
-    camera=Button(fig.add_axes([.61,.035,.15,.042]),"Ansicht zurücksetzen")
-    fig.text(.035,.008,"Homogenes Magnetfeld, klassische Mechanik, keine elektrischen Felder. Vektorpfeile schematisch; Animation in Zeitlupe.",fontsize=9)
+        yy=.225-i*.043
+        fig.text(.26,yy+.01,label,fontsize=10,va="center")
+        sliders.append(GermanSlider(fig.add_axes([.45,yy,.22,.022]),"",lo,hi,valinit=val,valstep=step))
+    fig.text(.77,.265,"Darstellung",weight="bold")
+    checks=CheckButtons(fig.add_axes([.77,.10,.20,.145]),[r"Magnetfeld $B$",r"Geschwindigkeit $v$",r"Lorentzkraft $F_\mathrm{L}$","Komponenten","Gesamte Bahn"],[True,True,True,False,True])
+    play=Button(fig.add_axes([.04,.035,.15,.042]),"Pause")
+    reset=Button(fig.add_axes([.23,.035,.15,.042]),"Zurücksetzen")
+    restart=Button(fig.add_axes([.42,.035,.15,.042]),"Neu starten")
+    camera=Button(fig.add_axes([.61,.035,.20,.042]),"Ansicht zurücksetzen")
+    fig.text(.04,.008,"Homogenes Magnetfeld, klassische Mechanik. Vektorpfeile schematisch; Animation in Zeitlupe.",fontsize=9)
+    from matplotlib.lines import Line2D
+    from matplotlib.ticker import MaxNLocator
+    fig.legend(handles=[Line2D([0],[0],color=GREEN,label="Teilchenbahn"),
+                        Line2D([0],[0],color=BLUE,label=r"$B$"),
+                        Line2D([0],[0],color=PURPLE,label=r"$v$"),
+                        Line2D([0],[0],color=RED,label=r"$F_\mathrm{L}$")],
+               loc="center",bbox_to_anchor=(.27,.335),ncol=4,frameon=False,fontsize=10)
     state={"fraction":0.,"running":True,"busy":False,"key":None}
     def params():
         q,m=PARTICLES[particle.value_selected]
@@ -142,7 +151,7 @@ def main():
         ax.clear();ax.view_init(elev=elev,azim=azim)
         ax.set(xlim=lims[0],ylim=lims[1],zlim=lims[2],xlabel=r"$x$ / "+unit,ylabel=r"$y$ / "+unit,zlabel=r"$z$ / "+unit)
         ax.set_box_aspect([b-a for a,b in lims])
-        ax.set_title("Räumliche Teilchenbahn – mit Maus drehen",fontsize=11)
+        ax.set_title("3D-Teilchenbahn (mit Maus drehen)",fontsize=11,pad=12)
         extent=max(b-a for a,b in lims)
         size=extent*.14
         if full:ax.plot(*P.T,color="#a4bdac",lw=1.2)
@@ -152,7 +161,7 @@ def main():
         ax.scatter(0,0,0,color="#657382",s=13)
         def vector(origin,d,color,name):
             ax.quiver(*origin,*d,color=color,arrow_length_ratio=.22,linewidth=1.7)
-            ax.text(*(origin+d),name,color=color,fontsize=10)
+            # Vector labels are shown in the fixed legend, not on the moving arrows.
         if field and B:
             for x0,y0 in [(lims[0][0]+.13*(lims[0][1]-lims[0][0]),lims[1][0]+.13*(lims[1][1]-lims[1][0])),(lims[0][1]-.13*(lims[0][1]-lims[0][0]),lims[1][1]-.13*(lims[1][1]-lims[1][0]))]:
                 z0=sum(lims[2])/2
@@ -162,8 +171,8 @@ def main():
         if components:
             if vp:vector(point,np.array([u[0],u[1],0])/v*size,"#986bb5",r"$v_\perp$")
             if vz:vector(point,np.array([0,0,u[2]])/v*size,"#526bb4",r"$v_\parallel$")
-        for axis in (ax.xaxis,ax.yaxis,ax.zaxis):axis.set_major_formatter(FuncFormatter(lambda x,pos:de(x,2)))
-        for A,j,k,title in [(top,0,1,"Blick entlang der Feldachse"),(side,2,0,"Seitenprojektion")]:
+        for axis in (ax.xaxis,ax.yaxis,ax.zaxis):axis.set_major_formatter(FuncFormatter(lambda x,pos:de(x,2)));axis.set_major_locator(MaxNLocator(4))
+        for A,j,k,title in [(top,0,1,"Querschnitt"),(side,2,0,"Seitenprojektion")]:
             A.clear();A.set_title(title,fontsize=10)
             A.set(xlim=lims[j],ylim=lims[k],xlabel="$"+"xyz"[j]+"$ / "+unit,ylabel="$"+"xyz"[k]+"$ / "+unit)
             A.set_aspect("equal",adjustable="box");A.grid(alpha=.22)
@@ -173,16 +182,16 @@ def main():
             if force and np.linalg.norm(f)>0:
                 d=f/np.linalg.norm(f)*size
                 A.annotate("",xy=(point[j]+d[j],point[k]+d[k]),xytext=(point[j],point[k]),arrowprops=dict(arrowstyle="->",color=RED))
-            for axis in (A.xaxis,A.yaxis):axis.set_major_formatter(FuncFormatter(lambda x,pos:de(x,2)))
+            for axis in (A.xaxis,A.yaxis):axis.set_major_formatter(FuncFormatter(lambda x,pos:de(x,2)));axis.set_major_locator(MaxNLocator(4))
         kind="Geradlinige Bewegung" if B==0 or vp==0 else "Kreisbahn" if vz==0 else "Schraubenbahn"
         read.set_text(kind+"   |   "+particle.value_selected+"   |   "+r"$\alpha$ = "+de(a,0)+"°")
         if T is None:
-            result="Keine Umlaufdauer, kein magnetischer Bahnradius (Magnetfeld ausgeschaltet)."
+            result="Magnetfeld aus: keine Umlaufdauer / kein Bahnradius"
         elif vp==0:
-            result="Keine Kreisbewegung; "+r"$T$"+ " als Zyklotronperiode: "+de(T*1e6,5)+" µs"
+            result=r"Keine Kreisbahn; Zyklotronperiode $T$ = "+de(T*1e6,5)+" µs"
         else:
-            result=r"$r$ = "+de(r*scale,3)+" "+unit+"    "+r"$T$ = "+de(T*1e6,5)+" µs    "+r"$h$ = "+de(h*scale,3)+" "+unit
-        info.set_text(r"$v_\perp$ = "+de(vp/1000,1)+" km/s    "+r"$v_\parallel$ = "+de(vz/1000,1)+" km/s    "+result+"\n"+r"$t$ = "+de(t*1e6,5)+" µs   |   "+r"$E_\mathrm{kin}$ = "+de(.5*m*v*v/E,2)+" eV   |   "+r"$|F_\mathrm{L}|$ = "+de(np.linalg.norm(f)*1e15,3)+" fN")
+            result=r"$r$ = "+de(r*scale,3)+" "+unit+"     "+r"$T$ = "+de(T*1e6,5)+" µs     "+r"$h$ = "+de(h*scale,3)+" "+unit
+        info.set_text(r"$v_\perp$ = "+de(vp/1000,1)+" km/s     "+r"$v_\parallel$ = "+de(vz/1000,1)+" km/s\n"+result+"\n"+r"$t$ = "+de(t*1e6,5)+" µs     "+r"$E_\mathrm{kin}$ = "+de(.5*m*v*v/E,2)+" eV"+"\n"+r"$|F_\mathrm{L}|$ = "+de(np.linalg.norm(f)*1e15,3)+" fN")
         fig.canvas.draw_idle()
     def change(_=None):
         if state["busy"]:return
