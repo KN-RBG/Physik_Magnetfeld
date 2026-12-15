@@ -1,6 +1,6 @@
 """Massenspektrometer nach Bainbridge – idealisiertes Modell für die Kursstufe.
 Python 3, numpy, matplotlib. --test führt Modelltests aus.
-Ionenquelle, Beschleunigung, idealer Geschwindigkeitsfilter, 180°-Ablenkmagnet.
+Ionenquelle, Beschleunigung, Geschwindigkeitsfilter mit endlicher Blende, Ablenkmagnet.
 Isotopenmassen als ganzzahlige Massenzahlen angenähert; keine realen Häufigkeiten.
 """
 import sys
@@ -61,12 +61,12 @@ def crossed(t,q,m,Ef,Bf,v):
     vy=a*t*np.sinc(p/np.pi)
     return np.stack((x,y),axis=-1),np.stack((vx,vy),axis=-1)
 
-def filter_path(m,q,U,Ef,Bf):
-    v=acceleration(U,m,q)
+def filter_path(m,q,U,Ef,Bf,v=None):
+    if v is None:v=acceleration(U,m,q)
     t=np.linspace(0,8*FILTER_LENGTH/v,4001)
     p,u=crossed(t,q,m,Ef,Bf,v)
     bad=np.flatnonzero((p[:,0]>=FILTER_LENGTH)|(p[:,0]<-1e-10)|(abs(p[:,1])>=FILTER_GAP/2))
-    if not len(bad):return p,False,v
+    if not len(bad):return p,False,u[-1]
     i=bad[0];lo=t[max(0,i-1)];hi=t[i]
     for _ in range(35):
         mid=(lo+hi)/2
@@ -76,7 +76,19 @@ def filter_path(m,q,U,Ef,Bf):
     a,b=crossed(hi,q,m,Ef,Bf,v)
     p=np.vstack((p[:i],a))
     passed=bool(a[0]>=FILTER_LENGTH-1e-9 and abs(a[1])<=APERTURE and b[0]>0)
-    return p,passed,v
+    return p,passed,b
+
+def analyser(m,q,B,y0,u):
+    """Positive ions, analyser field into page. Stop at first return to x=0."""
+    ux,uy=u
+    w=abs(q*B/m)
+    phi=np.linspace(0,np.pi-2*np.arctan2(uy,ux),601)
+    x=(ux*np.sin(phi)+uy*(np.cos(phi)-1))/w
+    y=y0+(ux*(1-np.cos(phi))+uy*np.sin(phi))/w
+    x[-1]=0.
+    p=np.column_stack((x,y))
+    valid=bool(0<y[-1]<=D_MAX and np.max(x)<=.37 and np.min(y)>=-.02 and np.max(y)<=D_MAX)
+    return p,valid,y[-1]
 
 def tests():
     m=20*U_ATOM;q=E;v=1e5;B=.2;Ef=1000;Bf=.01
@@ -93,7 +105,15 @@ def tests():
     p,u=crossed(1e-7,q,m,1000,0,v)
     assert np.isclose(p[1],q*1000/m*.5e-14)
     assert np.isclose(np.linalg.norm(crossed(1e-6,q,m,0,Bf,v)[1]),v)
-    print("11 Modelltests bestanden")
+    for ef in [500,1500]:
+        p,_,u=filter_path(m,q,required_voltage(m,q,v),ef,Bf)
+        assert np.max(np.abs(p[:,1]))>1e-5
+        assert np.sign(p[1,1])==np.sign(ef-v*Bf)
+    p,ok,d=analyser(m,q,B,0,[v,0])
+    assert np.isclose(d,2*radius(m,q,v,B))
+    p,ok,d=analyser(m,q,B,.001,[v,.1*v])
+    assert np.isclose(d,.001+2*m*v/(q*B))
+    print("16 Modelltests bestanden")
 
 class GermanSlider(Slider):
     def _format(self,value):return de(value,2)
@@ -101,9 +121,11 @@ class GermanSlider(Slider):
 def main():
     fig=plt.figure(figsize=(16,9))
     fig.suptitle("Massenspektrometer – Geschwindigkeitsselektion und Isotopentrennung",fontsize=17,y=.98)
-    ax=fig.add_axes([.055,.43,.57,.45])
-    spec=fig.add_axes([.69,.67,.28,.19])
-    read=fig.text(.69,.61,"",fontsize=10,va="top",linespacing=1.4)
+    ax=fig.add_axes([.045,.39,.39,.49])
+    zoom=fig.add_axes([.43,.57,.24,.27])
+    detail=fig.text(.43,.51,"",fontsize=9,va="top",linespacing=1.3)
+    spec=fig.add_axes([.73,.67,.24,.19])
+    read=fig.text(.73,.61,"",fontsize=10,va="top",linespacing=1.4)
     status=fig.text(.045,.92,"",fontsize=11,weight="bold")
     fig.text(.04,.31,"Probe und Ladung",weight="bold")
     group=RadioButtons(fig.add_axes([.04,.15,.17,.14]),list(GROUPS))
@@ -111,16 +133,16 @@ def main():
     fig.text(.24,.31,"Parameter",weight="bold")
     sliders=[]
     for i,(label,lo,hi,val,step) in enumerate([
-        (r"Filterfeld $E_y$ / (V/m)",200,2000,1000,25),
-        (r"Filterfeld $B_\mathrm{F}$ / mT",5,25,10,.5),
-        (r"Ablenkfeld $B_\mathrm{A}$ / mT",100,500,200,5),
+        (r"Wien-Filter $E_y$ / (V/m)",200,2000,1000,25),
+        (r"Wien-Filter $B_\mathrm{F}$ / mT",5,25,10,.5),
+        (r"Ablenkmagnet $B_\mathrm{A}$ / mT",100,500,200,5),
         (r"Beschleunigung $U_\mathrm{B}$ / V",100,5000,1000,25),
         (r"Messabstand $d_\mathrm{m}$ / cm",1,65,21,.1)]):
         yy=.27-i*.042
         fig.text(.24,yy+.01,label,fontsize=9,va="center")
         sliders.append(GermanSlider(fig.add_axes([.44,yy,.18,.021]),"",lo,hi,valinit=val,valstep=step))
     fig.text(.69,.31,"Betriebsart",weight="bold")
-    mode=RadioButtons(fig.add_axes([.69,.22,.28,.075]),["Idealer Filter: Gemisch","Feste Beschleunigungsspannung"])
+    mode=RadioButtons(fig.add_axes([.69,.22,.28,.075]),["Feste Beschleunigungsspannung","Gemisch mit Geschwindigkeitsstreuung"])
     checks=CheckButtons(fig.add_axes([.69,.09,.28,.115]),["Massenzahlen einblenden","Magnetfeldsymbole","Messlinie"],[True,True,True])
     record=Button(fig.add_axes([.04,.035,.15,.035]),"Messwert aufnehmen")
     reset=Button(fig.add_axes([.22,.035,.13,.035]),"Zurücksetzen")
@@ -135,7 +157,7 @@ def main():
         if state["busy"]:return
         ef,bf,ba,ub,dm,q=params()
         v=selected_velocity(ef,bf)
-        ideal=mode.value_selected.startswith("Idealer")
+        spread=mode.value_selected.startswith("Gemisch")
         reveal,field,measurement=checks.get_status()
         masses=GROUPS[group.value_selected]
         ax.clear()
@@ -150,32 +172,51 @@ def main():
         ax.text(-5,3.8,"Wien-Filter",ha="center",fontsize=9)
         ax.plot([0,0],[0,65],color="#536478",lw=3)
         ax.text(-1,66,"Detektor",ha="right",fontsize=10)
-        ax.add_patch(Rectangle((0,0),37,65,facecolor="#eef4fa",edgecolor="#bdcbd6",zorder=-5))
+        ax.add_patch(Rectangle((0,-2),37,67,facecolor="#eef4fa",edgecolor="#bdcbd6",zorder=-5))
         if field:
             for x in range(5,37,8):
                 for y in range(5,65,8):ax.text(x,y,"⊗",color=BLUE,alpha=.45,ha="center",va="center")
             ax.text(35,67,r"$B_\mathrm{A}$",color=BLUE,ha="right")
-        hits=[]
+        zoom.clear()
+        zoom.set_title("Wien-Filter – vergrößerte Ansicht",fontsize=10)
+        zoom.set(xlim=(0,10),ylim=(-2.2,2.2),xlabel=r"$x$ / cm",ylabel=r"$y$ / cm")
+        zoom.grid(alpha=.2)
+        for y in [-2,2]:zoom.axhline(y,color="#718096",lw=3)
+        for lo,hi in [(-2,-APERTURE*100),(APERTURE*100,2)]:
+            zoom.plot([10,10],[lo,hi],color="#536478",lw=4)
+            ax.plot([0,0],[lo,hi],color="#536478",lw=3)
+        if field:
+            for x in [2,5,8]:
+                zoom.annotate("",xy=(x,1.7),xytext=(x,-1.7),arrowprops=dict(arrowstyle="->",color="#8853ad",alpha=.4))
+                for y in [-1,0,1]:zoom.text(x,y,"⊙",color=BLUE,alpha=.5,ha="center",va="center")
+        hits=[];results=[];passed_count=0;total=0
         for i,A in enumerate(masses):
             m=A*U_ATOM;c=COLORS[i]
-            if ideal:
-                path=np.array([[0,0],[FILTER_LENGTH,0]])
-                passed=True;speed=v
-            else:
-                path,passed,speed=filter_path(m,q,ub,ef,bf)
-            ax.plot([-25,-10],[0,0],color=c,lw=1.2,alpha=.7)
-            ax.plot(path[:,0]*100-10,path[:,1]*100,color=c,lw=1.5)
-            if passed:
-                # The ideal analyser accepts an on-axis, collimated beam at v_sel.
-                # Finite-aperture deviations in the filter are not propagated here.
-                rad=radius(m,q,v,ba);d=2*rad
-                theta=np.linspace(0,np.pi,401)
-                x=rad*np.sin(theta)*100;y=rad*(1-np.cos(theta))*100
-                ax.plot(x,y,color=c,lw=2,clip_on=True)
-                if d<=D_MAX and rad<=.37:
+            v0=acceleration(ub,m,q)
+            # Fixed source distribution, independent of both filter fields.
+            speeds=v0*np.linspace(.5,1.5,31) if spread else [v0]
+            accepted=0
+            for speed in speeds:
+                total+=1
+                path,passed,u=filter_path(m,q,ub,ef,bf,v=speed)
+                zoom.plot(path[:,0]*100,path[:,1]*100,color=c,lw=1.3 if passed or not spread else .6,alpha=1 if passed or not spread else .23)
+                ax.plot(path[:,0]*100-10,path[:,1]*100,color=c,lw=1.3 if passed or not spread else .6,alpha=1 if passed or not spread else .23)
+                if not passed:
+                    zoom.scatter(*(path[-1]*100),marker="x",color=RED,s=16,alpha=.65)
+                    continue
+                accepted+=1;passed_count+=1
+                trajectory,valid,d=analyser(m,q,ba,path[-1,1],u)
+                ax.plot(*(trajectory*100).T,color=c,lw=1.6,clip_on=True)
+                if valid:
                     hits.append((A,d,c))
-                    ax.scatter(0,d*100,color=c,s=45,zorder=6)
-                    if reveal:ax.text(2,d*100,f"{A} u",color=c,fontsize=9,va="center")
+                    ax.scatter(0,d*100,color=c,s=28,zorder=6)
+            ax.plot([-25,-10],[0,0],color=c,lw=1.2,alpha=.7)
+            results.append((str(A)+" u" if reveal else "Ion "+str(i+1))+": "+sci(v0)+" m/s; "+str(accepted)+"/"+str(len(speeds))+" durch")
+        detail.set_text("\n".join(results))
+        if reveal:
+            for A in masses:
+                ds=[d for a,d,c in hits if a==A]
+                if ds:ax.text(2,np.mean(ds)*100,f"{A} u",color=COLORS[masses.index(A)],fontsize=9,va="center")
         if measurement:
             ax.plot([-2,3],[dm*100]*2,color=RED,lw=1.8)
             ax.annotate("",xy=(-3,dm*100),xytext=(-3,0),arrowprops=dict(arrowstyle="<->",color=RED))
@@ -185,22 +226,26 @@ def main():
         spec.set_yticks([])
         for A,d,c in hits:
             spec.vlines(d*100,0,1,color=c,lw=2.5)
-            if reveal:spec.text(d*100,1.03,str(A),ha="center",color=c,fontsize=9)
+        if reveal:
+            for A in masses:
+                ds=[d for a,d,c in hits if a==A]
+                if ds:spec.text(np.mean(ds)*100,1.03,str(A),ha="center",color=COLORS[masses.index(A)],fontsize=9)
         if measurement:spec.axvline(dm*100,color=RED,ls="--")
-        for a in [ax,spec]:
+        for a in [ax,zoom,spec]:
             for axis in (a.xaxis,a.yaxis):
                 axis.set_major_locator(MaxNLocator(5))
                 axis.set_major_formatter(FuncFormatter(lambda x,pos:de(x,1)))
         spec.set_yticks([])
         mass=inferred_mass(dm,q,v,ba)
-        status.set_text(f"{len(hits)} Detektorsignale | "+r"$v_\mathrm{selektiert}$ = "+sci(v)+" m/s")
+        status.set_text(f"{passed_count}/{total} Ionen durchgelassen · {len(hits)} Detektortreffer | "+r"$v_\mathrm{selektiert}$ = "+sci(v)+" m/s")
         rows=[r"$v_\mathrm{selektiert}$ = "+sci(v)+" m/s",
               r"$d_\mathrm{m}$ = "+de(dm*100,1)+" cm",
-              r"$m_\mathrm{m}$ = "+sci(mass)+" kg",
+              r"$m_\mathrm{m}$ (ideal) = "+sci(mass)+" kg",
               r"$m_\mathrm{m}$ = "+de(mass/U_ATOM,2)+" u",
               "Messwerte: "+str(len(state["rows"]))]
-        if not ideal:rows.append("Filter: endliche Spaltbreite;\nAblenkung idealisiert mit Selektionsgeschw.")
-        else:rows.append("Gemisch mit ausreichend breitem\nGeschwindigkeitsspektrum angenommen.")
+        rows.append("Massenmessung mit idealem $v=E/B_\\mathrm{F}$;\nbei schrägem Austritt näherungsweise.")
+        if spread:rows.append("Quellgeschwindigkeiten: 50–150 % von $v_0$.")
+        state["hits"]=hits
         read.set_text("\n".join(rows))
         fig.canvas.draw_idle()
     def change(_=None):draw()
@@ -210,6 +255,8 @@ def main():
             sliders[4].set_val(np.clip(round(event.ydata,1),1,65))
     def capture(_):
         ef,bf,ba,ub,dm,q=params();v=ef/bf
+        if not state.get("hits"):
+            note.set_text("Keine Detektortreffer – Messung nicht möglich.");fig.canvas.draw_idle();return
         mass=inferred_mass(dm,q,v,ba)
         state["rows"].append([ef,bf,ba,ub,q,v,dm,mass,mass/U_ATOM])
         note.set_text("Messwert aufgenommen. Messlinie am Detektorsignal ausrichten.");draw()
