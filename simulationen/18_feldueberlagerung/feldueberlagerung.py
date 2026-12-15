@@ -62,6 +62,40 @@ def total(sources,x,y):
         u,v=field(s,x,y);bx+=u;by+=v
     return bx,by
 
+def single_field_lines(s):
+    """Analytic field lines of the individual idealized sources.
+    For the bar magnet use the axisymmetric two-pole flux function
+    psi = cos(theta_S) - cos(theta_N), in the plane through the axis.
+    """
+    if not s.active or s.strength==0:return []
+    a=np.deg2rad(s.angle);u=np.array([np.cos(a),np.sin(a)])
+    v=np.array([-u[1],u[0]]);p=np.array([s.x,s.y])
+    if s.kind=="Leiter":
+        t=np.linspace(0,2*np.pi*np.sign(s.strength),361)
+        return [p+radius*np.column_stack((np.cos(t),np.sin(t))) for radius in [.022,.038,.06,.09,.13,.18,.25,.35]]
+    if s.kind=="Homogen":
+        t=np.linspace(-.65,.65,2)
+        return [offset*v+t[:,None]*u for offset in np.arange(-.30,.301,.045)]
+    # For each polar launch angle, solve the exact constant-flux curve
+    # in polar coordinates about the center. The curve meets both poles.
+    # Along each ray from the center psi decreases monotonically
+    # from 2 to 0; bisection gives the radius without integration.
+    result=[]
+    theta=np.linspace(1e-5,np.pi-1e-5,601)
+    c=np.cos(theta);sn=np.sin(theta)
+    for level in [.18,.42,.72,1.05,1.4,1.7]:
+        lo=np.zeros_like(theta);hi=np.full_like(theta,2.)
+        for _ in range(55):
+            rad=(lo+hi)/2
+            x=rad*c;y=rad*sn
+            psi=(x+BAR_HALF)/np.hypot(x+BAR_HALF,y)-(x-BAR_HALF)/np.hypot(x-BAR_HALF,y)
+            lo=np.where(psi>level,rad,lo);hi=np.where(psi>level,hi,rad)
+        rad=(lo+hi)/2
+        x=np.r_[BAR_HALF,rad*c,-BAR_HALF];y=np.r_[0,rad*sn,0]
+        for sign in [1,-1]:
+            result.append(p+x[:,None]*u+sign*y[:,None]*v)
+    return result
+
 def neutral_points(sources):
     """Locate isolated zeroes by grid candidates and damped Newton refinement.
     Uniform zero fields and non-isolated zero sets are not marked.
@@ -146,7 +180,7 @@ def main():
     ax=fig.add_axes([.055,.455,.45,.455])
     vec=fig.add_axes([.65,.61,.30,.29])
     read=fig.text(.60,.555,"",fontsize=10,va="top",linespacing=1.35)
-    note=fig.text(.045,.018,"Sonde und Feldquellen verschieben. Neutralpunkte numerisch gesucht; Feldlinien im Nahbereich maskiert.",fontsize=9)
+    note=fig.text(.045,.018,"Sonde und Feldquellen verschieben. Einzelfeldlinien analytisch; Gesamtfeld als Pfeilfeld.",fontsize=9)
     fig.text(.045,.27,"Versuchsanordnung",weight="bold")
     preset=RadioButtons(fig.add_axes([.045,.075,.22,.18]),list(PRESETS))
     fig.text(.30,.27,"Feldquelle auswählen",weight="bold")
@@ -162,7 +196,7 @@ def main():
     fig.text(.57,.23,r"$x$ / cm",fontsize=9);fig.text(.57,.19,r"$y$ / cm",fontsize=9)
     slabel=fig.text(.57,.15,"",fontsize=9);fig.text(.57,.11,r"$\alpha$ / °",fontsize=9)
     checks=CheckButtons(fig.add_axes([.055,.305,.45,.075]),["Einzelvektoren an der Sonde","Gesamtfeld-Pfeile","Ergebnis anzeigen"],[True,True,True])
-    lines_checks=CheckButtons(fig.add_axes([.57,.305,.25,.075]),["Feldlinien gesamt","Feldlinien einzeln","Neutralpunkte"],[False,False,False])
+    lines_checks=CheckButtons(fig.add_axes([.57,.305,.25,.075]),["Feldlinien einzeln","Neutralpunkte"],[False,False])
     construction=RadioButtons(fig.add_axes([.83,.305,.15,.075]),["Pfeilkette","Parallelogramm"])
     reset=Button(fig.add_axes([.30,.045,.20,.035]),"Sonde in die Mitte")
     state=dict(sources=PRESETS["Gleichgerichtete Ströme"](),probe=np.array([0.,0.]),busy=False,drag=None,grid=None,roots=None)
@@ -213,7 +247,7 @@ def main():
         if state["grid"] is None:state["grid"]=total(src,X,Y)
         bx,by=state["grid"];mag=np.hypot(bx,by)
         individual,arrows,reveal=checks.get_status()
-        lines_all,lines_single,show_neutral=lines_checks.get_status()
+        lines_single,show_neutral=lines_checks.get_status()
         ax.clear();ax.set(xlim=(-20,20),ylim=(-20,20),aspect="equal",xlabel=r"$x$ / cm",ylabel=r"$y$ / cm")
         ax.set_title("Magnetische Feldüberlagerung" if any(s.active for s in src) else "Leerer Versuch – Feldquelle hinzufügen")
         ax.grid(alpha=.14)
@@ -222,21 +256,35 @@ def main():
             scale=1e-5
             size=np.where(mag>0,np.log1p(mag/scale),0)
             size=np.minimum(size,4)
+            size=np.where(size>.025,size,np.nan)
             safe=np.where(mag>0,mag,1)
             ax.quiver(X*100,Y*100,bx/safe*size,by/safe*size,np.log10(np.maximum(mag,1e-10)),
                       cmap="viridis",angles="xy",scale_units="xy",scale=2.8,pivot="mid",width=.003,
                       clim=(-7,-2))
-        # Streamlines follow the calculated planar field, including masks at bodies.
-        if lines_single or (lines_all and reveal):
-            dense=np.linspace(-.20,.20,101);xx,yy=np.meshgrid(dense,dense)
-            jobs=[]
-            if lines_single:
-                jobs.extend((field(s,xx,yy),COLORS[i],.8) for i,s in enumerate(src) if s.active and s.strength)
-            if lines_all and reveal:jobs.append((total(src,xx,yy),GREEN,1.0))
-            for (u,v),col,density in jobs:
-                if np.any(np.isfinite(u)&np.isfinite(v)&(np.hypot(u,v)>0)):
-                    ax.streamplot(dense*100,dense*100,np.ma.masked_invalid(u),np.ma.masked_invalid(v),
-                                  density=density,color=col,linewidth=.7,arrowsize=.7,zorder=2)
+        # Individual lines are analytic; no automatic streamplot segments.
+        if lines_single:
+            for i,s in enumerate(src):
+                for curve in single_field_lines(s):
+                    xy=curve*100
+                    ax.plot(*xy.T,color=COLORS[i],lw=.95,alpha=.8,zorder=2,clip_on=True)
+                    # Direction marker on a visible portion outside the source.
+                    candidates=np.flatnonzero(np.all(np.abs(xy)<18.5,axis=1))
+                    if len(candidates):
+                        # For straight uniform lines use their midpoint in the viewport.
+                        if len(xy)==2:
+                            continue
+                        k=int(candidates[len(candidates)//2])
+                        k=min(max(k,1),len(xy)-2)
+                        if s.kind=="Stabmagnet" and np.linalg.norm(curve[k]-[s.x,s.y])<BAR_WIDTH:continue
+                        d=xy[k+1]-xy[k-1];n=np.linalg.norm(d)
+                        if n>1e-9:
+                            ax.add_patch(FancyArrowPatch(xy[k]-.45*d/n,xy[k]+.45*d/n,
+                                        arrowstyle="->",mutation_scale=9,color=COLORS[i],lw=.9,zorder=3))
+                if s.active and s.strength and s.kind=="Homogen":
+                    a=np.deg2rad(s.angle);u=np.array([np.cos(a),np.sin(a)])
+                    for offset in [-9,0,9]:
+                        p0=offset*np.array([-u[1],u[0]])
+                        ax.add_patch(FancyArrowPatch(p0-.5*u,p0+.5*u,arrowstyle="->",mutation_scale=9,color=COLORS[i],lw=.9,zorder=3))
         if show_neutral and reveal:
             if state["roots"] is None:state["roots"]=neutral_points(src)
             for root in state["roots"]:
