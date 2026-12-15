@@ -20,7 +20,7 @@ Stand: 12.12.2026. Implementierungsstand siehe Tabelle.
 | 2.7 | Magnetische Flasche | Implementiert; 12 HTML-Modelltests bestanden; Browser-Praxistest offen | Nutzerfreigabe |
 | 2.7 | Wien’sches Filter | Implementiert; 10 HTML-Modelltests bestanden; Browser-Praxistest offen | Nutzerfreigabe nach Layoutkorrektur und SI-Zehnerpotenzen |
 | 2.7 | Massenspektrometer | Implementiert; 20 HTML-Modelltests bestanden; Browser-Praxistest offen | Nutzerfreigabe nach Filter-, Auto-Zoom- und Layoutkorrekturen |
-| 2.7 | Zyklotron | Offen | Offen |
+| 2.7 | Zyklotron | Implementiert; 18 HTML-Modelltests bestanden; Browser-Praxistest offen | Nutzerfreigabe nach Bahnzoom-, Auskopplungs- und Layoutkorrekturen |
 | 2.7 | Experimentierbaukasten für Teilchen in Feldern | Offen | Offen |
 | 2.8 | Überlagerung von Feldern | Offen | Offen |
 
@@ -53,7 +53,7 @@ Deutschsprachige Oberfläche, Kursstufe, HTML und bei normalen Simulationen Pyth
 - [ ] Projektzentrale aktualisieren
 
 ## Nächster Schritt
-Zyklotron: Python-Prototyp; Praxistests der bereits implementierten Simulationen nachholen. Parallel Pilotversuch Fadenstrahlrohr mit wiederverwendbarem Netzgerät.
+Experimentierbaukasten für Teilchen in Feldern: Python-Prototyp; Praxistests der bereits implementierten Simulationen nachholen. Parallel Pilotversuch Fadenstrahlrohr mit wiederverwendbarem Netzgerät.
 
 ## Abnahme je Simulation
 Fachliche Prüfung, Grenzfälle, Bedienbarkeit, Vergleich HTML/Python, Veröffentlichung und Portalverlinkung dokumentieren. Keine Aufgabe als erledigt markieren, bevor sie geprüft ist.
