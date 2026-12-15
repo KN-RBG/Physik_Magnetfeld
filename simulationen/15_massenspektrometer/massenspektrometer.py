@@ -176,15 +176,15 @@ def main():
         reveal,field,measurement,auto_zoom=checks.get_status()
         masses=GROUPS[group.value_selected]
         ax.clear()
-        ax.set(xlim=(-26,39),ylim=(-6,70),aspect="equal",xlabel=r"$x$ / cm",ylabel=r"$y$ / cm")
+        ax.set(xlim=(-26,39),ylim=(-12,70),aspect="equal",xlabel=r"$x$ / cm",ylabel=r"$y$ / cm")
         ax.set_title("Ionenquelle, Geschwindigkeitsfilter und Ablenkmagnet",fontsize=11)
         ax.add_patch(Rectangle((-25,-2),5,4,facecolor="#9daab5"))
-        ax.text(-22.5,-4,"Quelle",ha="center",fontsize=9)
+        ax.text(-22.5,-4,"Quelle",ha="center",va="top",fontsize=8)
         ax.add_patch(Rectangle((-19,-2),9,4,facecolor="#edf1f4",edgecolor="#aab5bf"))
-        ax.text(-14.5,3.8,"Beschleunigung",ha="center",fontsize=9)
+        ax.annotate("Beschleunigung",xy=(-14.5,-2),xytext=(-14.5,-8.5),ha="center",va="top",fontsize=8,arrowprops=dict(arrowstyle="-",color="#718096",lw=.7))
         ax.add_patch(Rectangle((-10,-2),10,4,facecolor="#edf4fa",edgecolor="none"))
         for y in [-2,2]:ax.plot([-10,0],[y,y],color="#718096",lw=3)
-        ax.text(-5,3.8,"Wien-Filter",ha="center",fontsize=9)
+        ax.text(-5,-4,"Wien-Filter",ha="center",va="top",fontsize=8)
         ax.plot([0,0],[0,65],color="#536478",lw=3)
         ax.text(-1,66,"Detektor",ha="right",fontsize=10)
         ax.add_patch(Rectangle((0,-2),37,67,facecolor="#eef4fa",edgecolor="#bdcbd6",zorder=-5))
@@ -229,12 +229,24 @@ def main():
             results.append((str(A)+" u" if reveal else "Ion "+str(i+1))+": "+sci(v0)+" m/s; "+str(accepted)+"/"+str(len(speeds))+" durch")
         detail.set_text("\n".join(results))
         if reveal:
+            labels=[]
             for A in masses:
                 ds=[d for a,d,c in hits if a==A]
-                if ds:ax.text(2,np.mean(ds)*100,f"{A} u",color=COLORS[masses.index(A)],fontsize=9,va="center")
+                if ds:labels.append((100*float(np.mean(ds)),A,COLORS[masses.index(A)]))
+            labels.sort()
+            if labels:
+                # Allocate separate vertical label slots, constrained to the plot.
+                ys=[labels[0][0]]
+                for y,_,_ in labels[1:]:ys.append(max(y,ys[-1]+4.5))
+                shift=max(0.,ys[-1]-62.)
+                ys=[y-shift for y in ys]
+                for (y,A,c),label_y in zip(labels,ys):
+                    ax.annotate(f"{A} u",xy=(0,y),xytext=(-10,label_y),
+                                ha="right",va="center",fontsize=8,color=c,
+                                arrowprops=dict(arrowstyle="-",color=c,lw=.8))
         if measurement:
             ax.plot([-2,3],[dm*100]*2,color=RED,lw=1.8)
-            ax.annotate("",xy=(-3,dm*100),xytext=(-3,0),arrowprops=dict(arrowstyle="<->",color=RED))
+            ax.annotate("",xy=(-5,dm*100),xytext=(-5,0),arrowprops=dict(arrowstyle="<->",color=RED))
         ax.grid(alpha=.15)
         spec.clear()
         spec.set_title("Detektorsignale – "+("Auto-Zoom" if auto_zoom and hits else "Gesamtskala"),fontsize=10)
