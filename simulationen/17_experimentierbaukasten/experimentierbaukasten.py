@@ -140,7 +140,7 @@ def main():
     fig.suptitle("Experimentierbaukasten – Teilchen in elektrischen und magnetischen Feldern",fontsize=17,y=.98)
     ax=fig.add_axes([.055,.43,.42,.46])
     graph=fig.add_axes([.55,.61,.41,.25])
-    read=fig.text(.55,.53,"",fontsize=10,va="top",linespacing=1.35)
+    read=fig.text(.55,.575,"",fontsize=10,va="top",linespacing=1.35)
     status=fig.text(.055,.935,"",fontsize=10,weight="bold")
     note=fig.text(.04,.012,"Mausmodus wählen: Startpunkt, Rechteck aufziehen oder Feld verschieben. Danach Berechnen / Start.",fontsize=9)
     fig.text(.035,.365,"Versuchsanordnung",weight="bold")
@@ -159,14 +159,14 @@ def main():
         start.append(GermanSlider(fig.add_axes([.33,yy,.17,.018]),"",lo,hi,valinit=val,valstep=step))
     fig.text(.56,.365,"Feldbereich",weight="bold")
     region_choice=RadioButtons(fig.add_axes([.56,.30,.13,.06]),["1","2","3"])
-    enabled=CheckButtons(fig.add_axes([.71,.31,.14,.045]),["Bereich aktiv"],[True])
+    enabled=CheckButtons(fig.add_axes([.71,.303,.14,.045]),["Bereich aktiv"],[True])
     region_specs=[(r"$x$ / cm",-23,23,0,.5),(r"$y$ / cm",-23,23,0,.5),
                   ("Breite / cm",2,48,24,.5),("Höhe / cm",2,48,14,.5),
                   (r"$E_x$ / (V/m)",-5000,5000,0,25),(r"$E_y$ / (V/m)",-5000,5000,1000,25),
                   (r"$B_z$ / mT",-100,100,1,.1)]
     controls=[]
     for i,(label,lo,hi,val,step) in enumerate(region_specs):
-        yy=.27-i*.027
+        yy=.265-i*.026
         fig.text(.56,yy+.007,label,fontsize=9,va="center")
         controls.append(GermanSlider(fig.add_axes([.68,yy,.16,.017]),"",lo,hi,valinit=val,valstep=step))
     fig.text(.88,.365,"Diagramm",weight="bold")
@@ -176,7 +176,7 @@ def main():
     play=Button(fig.add_axes([.19,.045,.12,.035]),"Pause")
     restart=Button(fig.add_axes([.325,.045,.12,.035]),"Neu starten")
     mouse=RadioButtons(fig.add_axes([.47,.025,.20,.078]),["Startpunkt setzen","Feld zeichnen","Feld verschieben"])
-    delete=Button(fig.add_axes([.71,.283,.14,.024]),"Feld löschen")
+    delete=Button(fig.add_axes([.71,.075,.14,.027]),"Feld löschen")
     new=Button(fig.add_axes([.56,.405,.16,.032]),"Neues Feld")
     edit=Button(fig.add_axes([.73,.405,.13,.032]),"Feld bearbeiten")
     save=Button(fig.add_axes([.70,.045,.12,.035]),"Versuch speichern")
