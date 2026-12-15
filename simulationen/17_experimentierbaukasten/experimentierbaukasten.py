@@ -129,7 +129,7 @@ PRESETS={
     "Elektrisches Querfeld":([Region(0,0,.24,.16,0,500,0),Region(.12,0,.12,.20,0,0,0,False),Region(0,0,.18,.18,0,0,0,False)],"Elektron",[-.18,0],2e6,0),
     "Magnetische Ablenkung":([Region(.025,0,.30,.40,0,0,.001),Region(0,0,.2,.2,0,0,0,False),Region(0,0,.2,.2,0,0,0,False)],"Proton",[-.18,0],1e5,0),
     "Zwei Feldbereiche":([Region(-.10,0,.12,.24,1000,0,0),Region(.10,0,.15,.30,0,0,.02),Region(0,0,.20,.20,0,0,0,False)],"Proton",[-.20,0],1e5,0),
-    "Freier Versuch":([Region(-.08,0,.16,.20,0,500,0),Region(.08,0,.16,.20,0,0,.001),Region(0,0,.16,.16,0,-500,0,False)],"Elektron",[-.20,0],1e6,0)
+    "Freier Versuch":([Region(0,0,.16,.16,0,500,0,False),Region(0,0,.16,.16,0,0,.001,False),Region(0,0,.16,.16,0,-500,0,False)],"Elektron",[-.20,0],1e6,0)
 }
 
 class GermanSlider(Slider):
@@ -142,7 +142,7 @@ def main():
     graph=fig.add_axes([.55,.61,.41,.25])
     read=fig.text(.55,.53,"",fontsize=10,va="top",linespacing=1.35)
     status=fig.text(.055,.935,"",fontsize=10,weight="bold")
-    note=fig.text(.04,.012,"Feldbereich wählen, Parameter ändern und Berechnen drücken. Maus: Startpunkt bzw. Feldmitte setzen.",fontsize=9)
+    note=fig.text(.04,.012,"Mausmodus wählen: Startpunkt, Rechteck aufziehen oder Feld verschieben. Danach Berechnen / Start.",fontsize=9)
     fig.text(.035,.365,"Versuchsanordnung",weight="bold")
     preset=RadioButtons(fig.add_axes([.035,.225,.18,.13]),list(PRESETS))
     fig.text(.035,.205,"Teilchenart",weight="bold")
@@ -175,17 +175,20 @@ def main():
     calc=Button(fig.add_axes([.035,.045,.14,.035]),"Berechnen / Start")
     play=Button(fig.add_axes([.19,.045,.12,.035]),"Pause")
     restart=Button(fig.add_axes([.325,.045,.12,.035]),"Neu starten")
-    mouse=RadioButtons(fig.add_axes([.47,.035,.20,.055]),["Startpunkt setzen","Feldmitte setzen"])
+    mouse=RadioButtons(fig.add_axes([.47,.025,.20,.078]),["Startpunkt setzen","Feld zeichnen","Feld verschieben"])
+    delete=Button(fig.add_axes([.71,.283,.14,.024]),"Feld löschen")
     save=Button(fig.add_axes([.70,.045,.12,.035]),"Versuch speichern")
     load=Button(fig.add_axes([.84,.045,.12,.035]),"Versuch laden")
-    state=dict(regions=[],busy=False,dirty=True,data=None,fraction=0.,running=False)
+    state=dict(regions=[],busy=False,dirty=True,data=None,fraction=0.,running=False,drag=None,preview=None)
     def selected():return int(region_choice.value_selected)-1
     def load_region(_=None):
+        if not state["regions"]:return
+        previous=state["busy"]
         state["busy"]=True
         r=state["regions"][selected()]
         for s,v in zip(controls,[r.x*100,r.y*100,r.width*100,r.height*100,r.Ex,r.Ey,r.B*1000]):s.set_val(v)
         if enabled.get_status()[0]!=r.active:enabled.set_active(0)
-        state["busy"]=False;draw()
+        state["busy"]=previous;draw()
     def mark(_=None):
         if state["busy"]:return
         state.update(dirty=True,running=False)
@@ -219,7 +222,11 @@ def main():
         particle.set_active(list(PARTICLES).index(kind))
         for s,val in zip(start,[p[0]*100,p[1]*100,v/1e5,a,2,1,1836]):s.set_val(val)
         state["busy"]=False
-        load_region();compute()
+        load_region()
+        if name=="Freier Versuch":
+            mouse.set_active(1);region_choice.set_active(0);mark()
+            note.set_text("Leere Arbeitsfläche: Feld 1–3 wählen und Rechteck mit der Maus aufziehen.")
+        else:compute()
     def draw(_=None):
         if state["busy"] or not state["regions"]:return
         full,forces,symbols=checks.get_status()
@@ -238,6 +245,9 @@ def main():
                         if r.B:ax.text(xx,yy,"⊙" if r.B>0 else "⊗",color=c,alpha=.5,ha="center",va="center")
                         n=np.hypot(r.Ex,r.Ey)
                         if n:ax.annotate("",xy=(xx+r.Ex/n*1.1,yy+r.Ey/n*1.1),xytext=(xx-r.Ex/n*1.1,yy-r.Ey/n*1.1),arrowprops=dict(arrowstyle="->",color=c,lw=.8,alpha=.7))
+        if state["preview"] is not None:
+            x,y,w,h=state["preview"]
+            ax.add_patch(Rectangle((x-w/2,y-h/2),w,h,fill=False,edgecolor=COLORS[selected()],lw=2,ls="--",zorder=8))
         q,m,p,v,t=parameters()
         ax.scatter(*(p*100),marker="+",color="#536478",s=65)
         graph.clear();graph.grid(alpha=.2)
@@ -291,13 +301,59 @@ def main():
     def again(_):
         if state["dirty"]:compute();return
         state.update(fraction=0.,running=True);play.label.set_text("Pause");draw()
+    def point(event):
+        if event.x is None or event.y is None:return None
+        return np.clip(ax.transData.inverted().transform((event.x,event.y)),-24,24)
     def click(event):
-        if event.inaxes!=ax or event.xdata is None or event.ydata is None:return
-        x,y=np.clip([event.xdata,event.ydata],-23,23)
+        if event.inaxes!=ax or event.button!=1:return
+        p=point(event)
+        if p is None:return
         if mouse.value_selected.startswith("Start"):
+            x,y=np.clip(p,-23,23)
             state["busy"]=True;start[0].set_val(x);start[1].set_val(y);state["busy"]=False;mark()
+            return
+        if mouse.value_selected=="Feld verschieben":
+            candidates=[i for i,r in enumerate(state["regions"]) if r.active and abs(p[0]/100-r.x)<=r.width/2 and abs(p[1]/100-r.y)<=r.height/2]
+            if not candidates:return
+            idx=selected() if selected() in candidates else candidates[-1]
+            region_choice.set_active(idx)
+            r=state["regions"][idx]
+            state["drag"]=(p,idx,"move",r.x*100,r.y*100,r.width*100,r.height*100)
         else:
-            state["busy"]=True;controls[0].set_val(x);controls[1].set_val(y);state["busy"]=False;update_region()
+            state["drag"]=(p,selected(),"new",0,0,0,0)
+        state["running"]=False;play.label.set_text("Start")
+    def geometry(event):
+        p=point(event)
+        if p is None or state["drag"] is None:return None
+        origin,idx,kind,x,y,w,h=state["drag"]
+        if kind=="new":
+            lo=np.minimum(origin,p);hi=np.maximum(origin,p)
+            w,h=np.maximum(hi-lo,2)
+            x,y=np.clip((lo+hi)/2,-23,23)
+        else:
+            x,y=np.clip(np.array([x,y])+p-origin,-23,23)
+        return float(x),float(y),float(w),float(h)
+    def motion(event):
+        if state["drag"] is None:return
+        state["preview"]=geometry(event);draw()
+    def release(event):
+        if state["drag"] is None:return
+        g=geometry(event);origin,idx,kind,*_=state["drag"]
+        p=point(event)
+        state["drag"]=None;state["preview"]=None
+        if g is None or (kind=="new" and (p is None or np.linalg.norm(p-origin)<1)):
+            draw();return
+        x,y,w,h=g
+        r=state["regions"][idx]
+        state["regions"][idx]=Region(x/100,y/100,w/100,h/100,r.Ex,r.Ey,r.B,True)
+        region_choice.set_active(idx);load_region();mark()
+        note.set_text("Feld "+str(idx+1)+" bearbeitet. Feldstärken einstellen und Berechnen / Start drücken.")
+        fig.canvas.draw_idle()
+    def delete_region(_):
+        state["regions"][selected()].active=False
+        load_region();mark()
+        note.set_text("Feld deaktiviert; durch Zeichnen oder Aktivieren erneut nutzbar.")
+        fig.canvas.draw_idle()
     def file_dialog(write):
         from tkinter import Tk,filedialog
         root=Tk();root.withdraw()
@@ -338,7 +394,10 @@ def main():
     checks.on_clicked(draw);mode.on_clicked(draw)
     calc.on_clicked(compute);play.on_clicked(toggle);restart.on_clicked(again)
     save.on_clicked(save_file);load.on_clicked(load_file)
+    delete.on_clicked(delete_region)
     fig.canvas.mpl_connect("button_press_event",click)
+    fig.canvas.mpl_connect("motion_notify_event",motion)
+    fig.canvas.mpl_connect("button_release_event",release)
     timer=fig.canvas.new_timer(interval=70);timer.add_callback(tick);timer.start()
     preset_change("Wien-Filter");plt.show()
 if __name__=="__main__":
