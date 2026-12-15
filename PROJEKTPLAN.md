@@ -21,7 +21,7 @@ Stand: 12.12.2026. Implementierungsstand siehe Tabelle.
 | 2.7 | Wien’sches Filter | Implementiert; 10 HTML-Modelltests bestanden; Browser-Praxistest offen | Nutzerfreigabe nach Layoutkorrektur und SI-Zehnerpotenzen |
 | 2.7 | Massenspektrometer | Implementiert; 20 HTML-Modelltests bestanden; Browser-Praxistest offen | Nutzerfreigabe nach Filter-, Auto-Zoom- und Layoutkorrekturen |
 | 2.7 | Zyklotron | Implementiert; 18 HTML-Modelltests bestanden; Browser-Praxistest offen | Nutzerfreigabe nach Bahnzoom-, Auskopplungs- und Layoutkorrekturen |
-| 2.7 | Experimentierbaukasten für Teilchen in Feldern | Offen | Offen |
+| 2.7 | Experimentierbaukasten für Teilchen in Feldern | Implementiert; 17 HTML-Modelltests bestanden | Python freigegeben; HTML-Browser-Praxistest offen |
 | 2.8 | Überlagerung von Feldern | Offen | Offen |
 
 ## Virtuelle Experimente
@@ -53,7 +53,7 @@ Deutschsprachige Oberfläche, Kursstufe, HTML und bei normalen Simulationen Pyth
 - [ ] Projektzentrale aktualisieren
 
 ## Nächster Schritt
-Experimentierbaukasten für Teilchen in Feldern: Python-Prototyp; Praxistests der bereits implementierten Simulationen nachholen. Parallel Pilotversuch Fadenstrahlrohr mit wiederverwendbarem Netzgerät.
+Überlagerung von Feldern: Python-Prototyp; Praxistests der bereits implementierten Simulationen nachholen. Parallel Pilotversuch Fadenstrahlrohr mit wiederverwendbarem Netzgerät.
 
 ## Abnahme je Simulation
 Fachliche Prüfung, Grenzfälle, Bedienbarkeit, Vergleich HTML/Python, Veröffentlichung und Portalverlinkung dokumentieren. Keine Aufgabe als erledigt markieren, bevor sie geprüft ist.
