@@ -21,6 +21,17 @@ PURPLE="#8853ad"
 def de(x,n=3):
     return f"{x:.{n}f}".rstrip("0").rstrip(".").replace(".",",") if n else f"{x:.0f}"
 
+def sci(x,n=3):
+    if x==0:return "0"
+    exponent=int(np.floor(np.log10(abs(x))))
+    mantissa=round(x/10**exponent,n)
+    if abs(mantissa)>=10:
+        mantissa/=10;exponent+=1
+    return de(mantissa,n)+" · 10"+str(exponent).translate(str.maketrans("-0123456789","⁻⁰¹²³⁴⁵⁶⁷⁸⁹"))
+
+class VelocitySlider(Slider):
+    def _format(self,value):return sci(value,3)
+
 def model(t,q,m,E,B,v):
     """E along +y, B along +z; initial velocity along +x."""
     t=np.asarray(t,dtype=float)
@@ -85,21 +96,22 @@ def main():
     fig=plt.figure(figsize=(16,9))
     fig.suptitle("Wien’sches Filter – Geschwindigkeitsselektion",fontsize=17,y=.98)
     ax=fig.add_axes([.065,.43,.58,.42])
-    graph=fig.add_axes([.72,.47,.25,.35])
+    graph=fig.add_axes([.73,.49,.24,.31])
     status=fig.text(.04,.92,"",fontsize=12,weight="bold")
-    info=fig.text(.69,.39,"",fontsize=10,va="top",linespacing=1.5)
+    info=fig.text(.73,.40,"",fontsize=10,va="top",linespacing=1.5)
     fig.text(.04,.31,"Teilchenart",weight="bold")
     particle=RadioButtons(fig.add_axes([.04,.15,.17,.13]),list(PARTICLES))
     fig.text(.25,.31,"Feldstärken und Geschwindigkeit",weight="bold")
     specs=[(r"Feldstärke $E_y$ / (kV/m)",-5,5,1,.05),
            (r"Flussdichte $B_z$ / mT",-5,5,1,.05),
-           (r"Geschwindigkeit $v$ / (km/s)",100,5000,1000,25)]
+           (r"Eintrittsgeschwindigkeit $v_0$ / (m/s)",100000,5000000,1000000,25000)]
     sliders=[]
     for i,(label,lo,hi,val,step) in enumerate(specs):
         yy=.265-i*.06
-        fig.text(.25,yy+.01,label,fontsize=10,va="center")
-        sliders.append(GermanSlider(fig.add_axes([.46,yy,.21,.023]),"",lo,hi,valinit=val,valstep=step))
-    match=Button(fig.add_axes([.46,.095,.21,.035]),r"$v=E/B$ einstellen")
+        fig.text(.23,yy+.01,label,fontsize=9,va="center")
+        cls=VelocitySlider if i==2 else GermanSlider
+        sliders.append(cls(fig.add_axes([.46,yy,.18,.023]),"",lo,hi,valinit=val,valstep=step))
+    match=Button(fig.add_axes([.46,.095,.21,.035]),r"$v_0=E/B$ einstellen")
     fig.text(.74,.31,"Darstellung",weight="bold")
     checks=CheckButtons(fig.add_axes([.74,.135,.23,.15]),["Elektrisches Feld","Magnetfeld","Kraftvektoren","Teilchenstrahl","Gesamte Bahn"],[True,True,True,False,True])
     play=Button(fig.add_axes([.04,.045,.15,.04]),"Pause")
@@ -109,7 +121,7 @@ def main():
     state=dict(fraction=0.,running=True,busy=False,cache=None,exact=None)
     def params():
         q,m=PARTICLES[particle.value_selected];e,b,v=[s.val for s in sliders]
-        return q,m,e*1000,b*.001,state["exact"] if state["exact"] is not None else v*1000
+        return q,m,e*1000,b*.001,state["exact"] if state["exact"] is not None else v
     def draw(_=None):
         if state["busy"]:return
         q,m,e,b,v=params()
@@ -152,18 +164,24 @@ def main():
             norm=max(abs(q*e),abs(q*b)*v,np.linalg.norm(Fb),1e-30)
             for vec,col in [(Fe,PURPLE),(Fb,BLUE),(Fe+Fb,RED)]:
                 if np.linalg.norm(vec)>0:ax.annotate("",xy=p*100+vec/norm*1.5,xytext=p*100,arrowprops=dict(arrowstyle="->",color=col,lw=2))
-        graph.clear();graph.set_title("Kräfte beim Eintritt",fontsize=10)
+        graph.clear()
+        graph.set_title("Kraftbeträge in Abhängigkeit von\nder Eintrittsgeschwindigkeit",fontsize=10)
         vv=np.linspace(0,max(v*1.5,1e6),100)
-        graph.plot(vv/1000,np.full_like(vv,abs(q*e)*1e15),color=PURPLE,label=r"$|F_\mathrm{el}|$")
-        graph.plot(vv/1000,abs(q*b)*vv*1e15,color=BLUE,label=r"$|F_\mathrm{L}|$")
-        graph.axvline(v/1000,color=GREEN,ls="--")
-        graph.set(xlabel=r"$v$ / (km/s)",ylabel=r"$F$ / fN",ylim=(0,max(abs(q*e)*1e15,abs(q*b)*vv[-1]*1e15,1e-6)*1.12));graph.legend(fontsize=9);graph.grid(alpha=.2)
-        for A in [ax,graph]:
-            for axis in (A.xaxis,A.yaxis):
-                axis.set_major_locator(MaxNLocator(6));axis.set_major_formatter(FuncFormatter(lambda x,pos:de(x,2)))
+        graph.plot(vv,np.full_like(vv,abs(q*e)),color=PURPLE,label=r"$|F_\mathrm{el}|$")
+        graph.plot(vv,abs(q*b)*vv,color=BLUE,label=r"$|F_\mathrm{L}|$")
+        graph.axvline(v,color=GREEN,ls="--")
+        graph.set(xlabel=r"$v_0$ / (m/s)",ylabel=r"$F$ / N",ylim=(0,max(abs(q*e),abs(q*b)*vv[-1],1e-21)*1.12))
+        graph.legend(fontsize=9);graph.grid(alpha=.2)
+        for axis in (ax.xaxis,ax.yaxis):
+            axis.set_major_locator(MaxNLocator(6))
+            axis.set_major_formatter(FuncFormatter(lambda x,pos:de(x,2)))
+        for axis in (graph.xaxis,graph.yaxis):
+            axis.set_major_locator(MaxNLocator(4))
+            axis.set_major_formatter(FuncFormatter(lambda x,pos:sci(x,2)))
+        graph.tick_params(axis="both",labelsize=9)
         target=e/b if b and e/b>0 else None
-        status.set_text(d["outcome"]+"   |   "+(r"$v_\mathrm{selektiert}$ = "+de(target/1000,3)+" km/s" if target else "Keine eindeutige positive Selektionsgeschwindigkeit"))
-        info.set_text(r"$v$ = "+de(v/1000,3)+" km/s\n"+r"$|F_\mathrm{el}|$ = "+de(np.linalg.norm(Fe)*1e15,4)+" fN\n"+r"$|F_\mathrm{L}|$ = "+de(np.linalg.norm(Fb)*1e15,4)+" fN\n"+r"$|F_\mathrm{res}|$ = "+de(np.linalg.norm(Fe+Fb)*1e15,4)+" fN")
+        status.set_text(d["outcome"]+"   |   "+(r"$v_\mathrm{selektiert}$ = "+sci(target)+" m/s" if target else "Keine eindeutige positive Selektionsgeschwindigkeit"))
+        info.set_text(r"$v_0$ = "+sci(v)+" m/s\n"+r"$v$ (momentan) = "+sci(np.linalg.norm(u))+" m/s\n"+r"$|F_\mathrm{el}|$ = "+sci(np.linalg.norm(Fe))+" N\n"+r"$|F_\mathrm{L}|$ = "+sci(np.linalg.norm(Fb))+" N\n"+r"$|F_\mathrm{res}|$ = "+sci(np.linalg.norm(Fe+Fb))+" N")
         fig.canvas.draw_idle()
     def change(_=None):
         if state["busy"]:return
@@ -172,7 +190,7 @@ def main():
         e,b=sliders[0].val*1000,sliders[1].val*.001
         if not b or not 1e5<=e/b<=5e6:
             notice.set_text("Selektionsgeschwindigkeit nicht im Einstellbereich.");fig.canvas.draw_idle();return
-        state["busy"]=True;sliders[2].set_val(e/b/1000);state["busy"]=False
+        state["busy"]=True;sliders[2].set_val(e/b);state["busy"]=False
         state.update(cache=None,fraction=0.,exact=e/b)
         notice.set_text("Exakte Selektionsgeschwindigkeit eingestellt.");draw()
     def tick():
