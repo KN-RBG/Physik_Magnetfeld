@@ -177,10 +177,91 @@ def main():
     restart=Button(fig.add_axes([.325,.045,.12,.035]),"Neu starten")
     mouse=RadioButtons(fig.add_axes([.47,.025,.20,.078]),["Startpunkt setzen","Feld zeichnen","Feld verschieben"])
     delete=Button(fig.add_axes([.71,.283,.14,.024]),"Feld löschen")
+    new=Button(fig.add_axes([.56,.405,.16,.032]),"Neues Feld")
+    edit=Button(fig.add_axes([.73,.405,.13,.032]),"Feld bearbeiten")
     save=Button(fig.add_axes([.70,.045,.12,.035]),"Versuch speichern")
     load=Button(fig.add_axes([.84,.045,.12,.035]),"Versuch laden")
-    state=dict(regions=[],busy=False,dirty=True,data=None,fraction=0.,running=False,drag=None,preview=None)
+    state=dict(regions=[],busy=False,dirty=True,data=None,fraction=0.,running=False,drag=None,preview=None,pending=None)
     def selected():return int(region_choice.value_selected)-1
+    def field_dialog(existing=None):
+        import tkinter as tk
+        from tkinter import ttk,messagebox
+        root=tk.Tk();root.withdraw()
+        win=tk.Toplevel(root);win.title("Feld konfigurieren")
+        win.resizable(False,False)
+        result=[]
+        is_e=existing is None or bool(existing.Ex or existing.Ey) or not existing.B
+        is_b=existing is not None and bool(existing.B)
+        kind=tk.StringVar(master=win,value="E + B" if is_e and is_b else "E" if is_e else "B")
+        strength=tk.StringVar(master=win,value=de(np.hypot(existing.Ex,existing.Ey) if existing else 1000))
+        angle=tk.StringVar(master=win,value=de(np.degrees(np.arctan2(existing.Ey,existing.Ex)) if existing else 90))
+        mag=tk.StringVar(master=win,value=de(abs(existing.B)*1000 if existing and existing.B else 1))
+        direction=tk.StringVar(master=win,value="In die Zeichenebene (⊗)" if existing and existing.B<0 else "Aus der Zeichenebene (⊙)")
+        frm=ttk.Frame(win,padding=16);frm.pack(fill="both",expand=True)
+        ttk.Label(frm,text="Feldart").grid(row=0,column=0,sticky="w")
+        for i,k in enumerate(["E","B","E + B"]):
+            ttk.Radiobutton(frm,text={"E":"Elektrisches Feld","B":"Magnetfeld","E + B":"Beide Felder"}[k],value=k,variable=kind).grid(row=i+1,column=0,columnspan=2,sticky="w")
+        ee=ttk.LabelFrame(frm,text="Elektrisches Feld",padding=8)
+        ee.grid(row=4,column=0,columnspan=2,sticky="ew",pady=8)
+        ttk.Label(ee,text="E / (V/m)").grid(row=0,column=0,sticky="w")
+        ttk.Entry(ee,textvariable=strength,width=16).grid(row=0,column=1)
+        ttk.Label(ee,text="Richtung α / °").grid(row=1,column=0,sticky="w")
+        ttk.Entry(ee,textvariable=angle,width=16).grid(row=1,column=1)
+        ttk.Label(ee,text="0° →   90° ↑   180° ←   −90° ↓").grid(row=2,column=0,columnspan=2)
+        bb=ttk.LabelFrame(frm,text="Magnetfeld",padding=8)
+        bb.grid(row=5,column=0,columnspan=2,sticky="ew",pady=8)
+        ttk.Label(bb,text="B / mT").grid(row=0,column=0,sticky="w")
+        ttk.Entry(bb,textvariable=mag,width=16).grid(row=0,column=1)
+        ttk.Combobox(bb,textvariable=direction,state="readonly",values=["Aus der Zeichenebene (⊙)","In die Zeichenebene (⊗)"],width=29).grid(row=1,column=0,columnspan=2)
+        def visibility(*_):
+            if kind.get() in ("E","E + B"):ee.grid()
+            else:ee.grid_remove()
+            if kind.get() in ("B","E + B"):bb.grid()
+            else:bb.grid_remove()
+        kind.trace_add("write",visibility);visibility()
+        def accept():
+            try:
+                ex=ey=b=0.
+                if kind.get() in ("E","E + B"):
+                    v=float(strength.get().replace(",","."))
+                    a=float(angle.get().replace(",","."))*np.pi/180
+                    if not np.isfinite(v) or not np.isfinite(a) or not 0<v<=5000:raise ValueError("E muss zwischen 0 und 5000 V/m liegen (größer als 0).")
+                    ex,ey=v*np.cos(a),v*np.sin(a)
+                if kind.get() in ("B","E + B"):
+                    v=float(mag.get().replace(",","."))
+                    if not np.isfinite(v) or not 0<v<=100:raise ValueError("B muss zwischen 0 und 100 mT liegen (größer als 0).")
+                    b=v/1000*(-1 if direction.get().startswith("In ") else 1)
+                result.append((float(ex),float(ey),float(b)));win.destroy()
+            except ValueError as exc:messagebox.showerror("Ungültige Eingabe",str(exc),parent=win)
+        ttk.Button(frm,text="Übernehmen" if existing else "Feld zeichnen",command=accept).grid(row=6,column=0,pady=8)
+        ttk.Button(frm,text="Abbrechen",command=win.destroy).grid(row=6,column=1,pady=8)
+        win.protocol("WM_DELETE_WINDOW",win.destroy);win.transient();win.grab_set();win.focus_force()
+        root.wait_window(win);root.destroy()
+        return result[0] if result else None
+    def new_field(_=None):
+        state["running"]=False;play.label.set_text("Start")
+        free=[i for i,r in enumerate(state["regions"]) if not r.active]
+        if not free:
+            note.set_text("Maximal drei Felder: zunächst ein Feld löschen.");fig.canvas.draw_idle();return
+        try:values=field_dialog()
+        except Exception as exc:
+            note.set_text("Felddialog nicht verfügbar: "+str(exc));fig.canvas.draw_idle();return
+        if values is None:return
+        idx=selected() if selected() in free else free[0]
+        state["pending"]=(idx,values)
+        region_choice.set_active(idx);mouse.set_active(1)
+        note.set_text("Neues Feld: Rechteck mit gedrückter linker Maustaste aufziehen.");fig.canvas.draw_idle()
+    def edit_field(_=None):
+        r=state["regions"][selected()]
+        if not r.active:
+            note.set_text("Zuerst ein vorhandenes Feld auswählen.");fig.canvas.draw_idle();return
+        state["running"]=False;play.label.set_text("Start")
+        try:values=field_dialog(r)
+        except Exception as exc:
+            note.set_text("Felddialog nicht verfügbar: "+str(exc));fig.canvas.draw_idle();return
+        if values is not None:
+            r.Ex,r.Ey,r.B=values;state["pending"]=None;load_region();mark()
+
     def load_region(_=None):
         if not state["regions"]:return
         previous=state["busy"]
@@ -196,6 +277,8 @@ def main():
         draw()
     def update_region(_=None):
         if state["busy"]:return
+        if not state["regions"][selected()].active and enabled.get_status()[0]:
+            load_region();note.set_text("Zum Erstellen bitte Neues Feld verwenden.");fig.canvas.draw_idle();return
         x,y,w,h,ex,ey,b=[s.val for s in controls]
         state["regions"][selected()]=Region(x/100,y/100,w/100,h/100,ex,ey,b/1000,enabled.get_status()[0])
         mark()
@@ -219,13 +302,14 @@ def main():
         rr,kind,p,v,a=PRESETS[name]
         state["busy"]=True
         state["regions"]=[Region(**vars(r)) for r in rr]
+        state["pending"]=None
         particle.set_active(list(PARTICLES).index(kind))
         for s,val in zip(start,[p[0]*100,p[1]*100,v/1e5,a,2,1,1836]):s.set_val(val)
         state["busy"]=False
         load_region()
         if name=="Freier Versuch":
-            mouse.set_active(1);region_choice.set_active(0);mark()
-            note.set_text("Leere Arbeitsfläche: Feld 1–3 wählen und Rechteck mit der Maus aufziehen.")
+            mouse.set_active(0);region_choice.set_active(0);mark()
+            note.set_text("Leere Arbeitsfläche: Neues Feld anklicken, Feldart und Stärke wählen.")
         else:compute()
     def draw(_=None):
         if state["busy"] or not state["regions"]:return
@@ -235,10 +319,11 @@ def main():
         ax.grid(alpha=.15)
         for i,r in enumerate(state["regions"]):
             if not r.active:continue
-            c=COLORS[i];x,y,w,h=np.array([r.x,r.y,r.width,r.height])*100
+            c="#ce8030" if r.B and np.hypot(r.Ex,r.Ey)>1e-9 else "#2475bd" if r.B else "#8853ad";x,y,w,h=np.array([r.x,r.y,r.width,r.height])*100
             ax.add_patch(Rectangle((x-w/2,y-h/2),w,h,facecolor=c,alpha=.09,edgecolor="none"))
             ax.add_patch(Rectangle((x-w/2,y-h/2),w,h,fill=False,edgecolor=c,lw=2 if i==selected() else 1))
-            ax.text(x-w/2+.5,y+h/2-.6,str(i+1),color=c,va="top",weight="bold")
+            kind="E + B" if r.B and np.hypot(r.Ex,r.Ey)>1e-9 else "B" if r.B else "E"
+            ax.text(x-w/2+.5,y+h/2-.6,str(i+1)+" · "+kind,color=c,va="top",weight="bold",fontsize=9,clip_on=True)
             if symbols:
                 for xx in np.linspace(x-w*.35,x+w*.35,4):
                     for yy in np.linspace(y-h*.35,y+h*.35,3):
@@ -320,7 +405,9 @@ def main():
             r=state["regions"][idx]
             state["drag"]=(p,idx,"move",r.x*100,r.y*100,r.width*100,r.height*100)
         else:
-            state["drag"]=(p,selected(),"new",0,0,0,0)
+            if state["pending"] is None:
+                note.set_text("Bitte zuerst Neues Feld anklicken und konfigurieren.");fig.canvas.draw_idle();return
+            state["drag"]=(p,state["pending"][0],"new",0,0,0,0)
         state["running"]=False;play.label.set_text("Start")
     def geometry(event):
         p=point(event)
@@ -345,14 +432,16 @@ def main():
             draw();return
         x,y,w,h=g
         r=state["regions"][idx]
-        state["regions"][idx]=Region(x/100,y/100,w/100,h/100,r.Ex,r.Ey,r.B,True)
+        values=state["pending"][1] if kind=="new" and state["pending"] is not None else (r.Ex,r.Ey,r.B)
+        state["regions"][idx]=Region(x/100,y/100,w/100,h/100,*values,True)
+        if kind=="new":state["pending"]=None;mouse.set_active(2)
         region_choice.set_active(idx);load_region();mark()
         note.set_text("Feld "+str(idx+1)+" bearbeitet. Feldstärken einstellen und Berechnen / Start drücken.")
         fig.canvas.draw_idle()
     def delete_region(_):
         state["regions"][selected()].active=False
         load_region();mark()
-        note.set_text("Feld deaktiviert; durch Zeichnen oder Aktivieren erneut nutzbar.")
+        note.set_text("Feld gelöscht; freier Platz für ein neues Feld.")
         fig.canvas.draw_idle()
     def file_dialog(write):
         from tkinter import Tk,filedialog
@@ -381,7 +470,7 @@ def main():
                 vals=[r.x*100,r.y*100,r.width*100,r.height*100,r.Ex,r.Ey,r.B*1000]
                 if not all(np.isfinite(v) and spec[1]<=v<=spec[2] for v,spec in zip(vals,region_specs)):raise ValueError("Feldparameter außerhalb des Bereichs")
             if not all(np.isfinite(v) and spec[1]<=v<=spec[2] for v,spec in zip(values,start_specs)):raise ValueError("Startparameter außerhalb des Bereichs")
-            state["busy"]=True;state["regions"]=rr
+            state["busy"]=True;state["regions"]=rr;state["pending"]=None
             particle.set_active((list(PARTICLES)+["Benutzerdefiniert"]).index(data["particle"]))
             for s,v in zip(start,values):s.set_val(v)
             state["busy"]=False;load_region();compute()
@@ -394,6 +483,7 @@ def main():
     checks.on_clicked(draw);mode.on_clicked(draw)
     calc.on_clicked(compute);play.on_clicked(toggle);restart.on_clicked(again)
     save.on_clicked(save_file);load.on_clicked(load_file)
+    new.on_clicked(new_field);edit.on_clicked(edit_field)
     delete.on_clicked(delete_region)
     fig.canvas.mpl_connect("button_press_event",click)
     fig.canvas.mpl_connect("motion_notify_event",motion)
