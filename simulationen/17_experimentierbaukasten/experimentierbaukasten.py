@@ -142,7 +142,7 @@ def main():
     graph=fig.add_axes([.55,.61,.41,.25])
     read=fig.text(.55,.575,"",fontsize=10,va="top",linespacing=1.35)
     status=fig.text(.055,.935,"",fontsize=10,weight="bold")
-    note=fig.text(.04,.012,"Mausmodus wählen: Startpunkt, Rechteck aufziehen oder Feld verschieben. Danach Berechnen / Start.",fontsize=9)
+    note=fig.text(.04,.012,"Felder mit linker Maustaste verschieben; Startpunkt über Mausmodus setzen. Danach Berechnen / Start.",fontsize=9)
     fig.text(.035,.365,"Versuchsanordnung",weight="bold")
     preset=RadioButtons(fig.add_axes([.035,.225,.18,.13]),list(PRESETS))
     fig.text(.035,.205,"Teilchenart",weight="bold")
@@ -175,7 +175,7 @@ def main():
     calc=Button(fig.add_axes([.035,.045,.14,.035]),"Berechnen / Start")
     play=Button(fig.add_axes([.19,.045,.12,.035]),"Pause")
     restart=Button(fig.add_axes([.325,.045,.12,.035]),"Neu starten")
-    mouse=RadioButtons(fig.add_axes([.47,.025,.20,.078]),["Startpunkt setzen","Feld zeichnen","Feld verschieben"])
+    mouse=RadioButtons(fig.add_axes([.47,.025,.20,.078]),["Startpunkt setzen","Feld zeichnen","Feld verschieben"],active=2)
     delete=Button(fig.add_axes([.71,.075,.14,.027]),"Feld löschen")
     new=Button(fig.add_axes([.56,.405,.16,.032]),"Neues Feld")
     edit=Button(fig.add_axes([.73,.405,.13,.032]),"Feld bearbeiten")
@@ -347,7 +347,7 @@ def main():
         state["busy"]=False
         load_region()
         if name=="Freier Versuch":
-            mouse.set_active(0);region_choice.set_active(0);mark()
+            mouse.set_active(2);region_choice.set_active(0);mark()
             note.set_text("Leere Arbeitsfläche: Neues Feld anklicken, Feldart und Stärke wählen.")
         else:compute()
     def draw(_=None):
@@ -360,6 +360,9 @@ def main():
             ax.set_title("ZEICHENMODUS · Feld "+str(state["pending"][0]+1)+" – "+("zweite Ecke wählen" if state["drag"] is not None else "erste Ecke wählen"),color="#8853ad",fontsize=11)
         for i,r in enumerate(state["regions"]):
             if not r.active:continue
+            if state["drag"] is not None and state["drag"][2]=="move" and state["drag"][1]==i and state["preview"] is not None:
+                xx,yy,ww,hh=state["preview"]
+                r=Region(xx/100,yy/100,ww/100,hh/100,r.Ex,r.Ey,r.B,r.active)
             c="#ce8030" if r.B and np.hypot(r.Ex,r.Ey)>1e-9 else "#2475bd" if r.B else "#8853ad";x,y,w,h=np.array([r.x,r.y,r.width,r.height])*100
             ax.add_patch(Rectangle((x-w/2,y-h/2),w,h,facecolor=c,alpha=.09,edgecolor="none"))
             ax.add_patch(Rectangle((x-w/2,y-h/2),w,h,fill=False,edgecolor=c,lw=2 if i==selected() else 1))
@@ -371,7 +374,7 @@ def main():
                         if r.B:ax.text(xx,yy,"⊙" if r.B>0 else "⊗",color=c,alpha=.5,ha="center",va="center")
                         n=np.hypot(r.Ex,r.Ey)
                         if n:ax.annotate("",xy=(xx+r.Ex/n*1.1,yy+r.Ey/n*1.1),xytext=(xx-r.Ex/n*1.1,yy-r.Ey/n*1.1),arrowprops=dict(arrowstyle="->",color=c,lw=.8,alpha=.7))
-        if state["preview"] is not None:
+        if state["preview"] is not None and state["drag"] is not None and state["drag"][2]=="new":
             x,y,w,h=state["preview"]
             ax.add_patch(Rectangle((x-w/2,y-h/2),w,h,fill=False,edgecolor=COLORS[selected()],lw=2,ls="--",zorder=8))
         q,m,p,v,t=parameters()
@@ -444,17 +447,21 @@ def main():
             note.set_text("Zweite Ecke wählen: ziehen oder erneut klicken.")
             fig.canvas.draw_idle()
             return
-        if mouse.value_selected.startswith("Start"):
+        if mouse.value_selected.startswith("Start") and event.key!="shift":
             x,y=np.clip(p,-23,23)
             state["busy"]=True;start[0].set_val(x);start[1].set_val(y);state["busy"]=False;mark()
             return
-        if mouse.value_selected=="Feld verschieben":
+        if mouse.value_selected=="Feld verschieben" or event.key=="shift":
             candidates=[i for i,r in enumerate(state["regions"]) if r.active and abs(p[0]/100-r.x)<=r.width/2 and abs(p[1]/100-r.y)<=r.height/2]
             if not candidates:return
             idx=selected() if selected() in candidates else candidates[-1]
             region_choice.set_active(idx)
             r=state["regions"][idx]
             state["drag"]=(p,idx,"move",r.x*100,r.y*100,r.width*100,r.height*100)
+            state["dirty"]=True
+            state["running"]=False
+            note.set_text("Feld "+str(idx+1)+" verschieben – Maustaste zum Übernehmen loslassen.")
+            draw()
         else:
             if state["pending"] is None:
                 note.set_text("Bitte zuerst Neues Feld anklicken und konfigurieren.");fig.canvas.draw_idle();return
@@ -473,7 +480,13 @@ def main():
         return float(x),float(y),float(w),float(h)
     def motion(event):
         if state["drag"] is None:return
-        state["preview"]=geometry(event);draw()
+        state["preview"]=geometry(event)
+        if state["drag"][2]=="move" and state["preview"] is not None:
+            previous=state["busy"];state["busy"]=True
+            try:
+                controls[0].set_val(state["preview"][0]);controls[1].set_val(state["preview"][1])
+            finally:state["busy"]=previous
+        draw()
     def release(event,force=False):
         if state["drag"] is None:return
         if event.button!=1:return
@@ -542,7 +555,7 @@ def main():
     def cancel_drawing(event):
         if event.key=="escape":
             state["pending"]=None;state["drag"]=None;state["preview"]=None
-            mouse.set_active(0);note.set_text("Zeichnen abgebrochen.");draw()
+            mouse.set_active(2);load_region();note.set_text("Zeichnen/Verschieben abgebrochen.");draw()
     fig.canvas.mpl_connect("key_press_event",cancel_drawing)
     preset.on_clicked(preset_change);particle.on_clicked(mark);region_choice.on_clicked(load_region)
     enabled.on_clicked(update_region)
