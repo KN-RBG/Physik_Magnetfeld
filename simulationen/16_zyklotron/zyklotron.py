@@ -30,7 +30,7 @@ def sci(x,n=3):
 def resonance(q,m,B):
     return abs(q)*B/(2*np.pi*m)
 
-def simulate(q,m,B,U,f,phase=0,max_crossings=160):
+def simulate(q,m,B,U,f,phase=0,max_crossings=2000):
     """Positive ions enter first dee along +x, B into the page.
     Injection at origin with 1 keV kinetic energy.
     At each return to x=0, apply signed work q U cos(2 pi f t + phase),
@@ -42,7 +42,7 @@ def simulate(q,m,B,U,f,phase=0,max_crossings=160):
     K=1000*E
     y0=0.;t0=0.;direction=1
     times=[];positions=[];energies=[];speeds=[];radii=[]
-    kicks=[];status="Maximale Anzahl an Halbumläufen erreicht"
+    kicks=[];exit_index=None;status="Maximale Anzahl an Halbumläufen erreicht"
     for j in range(max_crossings):
         gain=q*U*np.cos(2*np.pi*f*t0+phase)*direction
         if K+gain<=0:
@@ -71,14 +71,24 @@ def simulate(q,m,B,U,f,phase=0,max_crossings=160):
         times.extend(t);positions.extend(zip(x,y))
         energies.extend(np.full(len(t),K));speeds.extend(np.full(len(t),v));radii.extend(np.full(len(t),r))
         if escaped:
-            status="Außenrand erreicht – Auskopplung"
+            exit_index=len(times)-1
+            status="Außenrand erreicht – idealisierte Auskopplung"
+            # Field-free drift outside the idealised magnet, along the exit tangent.
+            tangent=np.array([s*np.cos(end),s*np.sin(end)])
+            drift=np.linspace(0,.12,41)[1:]
+            exit_pos=np.array(positions[-1])
+            positions.extend(exit_pos+drift[:,None]*tangent)
+            times.extend(t[-1]+drift/v)
+            energies.extend(np.full(len(drift),K))
+            speeds.extend(np.full(len(drift),v))
+            radii.extend(np.full(len(drift),np.nan))
             break
         y0+=2*s*r;t0+=half;direction=-s
     if not times:
         times=[0.];positions=[(0.,0.)];energies=[1000*E]
         speeds=[np.sqrt(2*1000*E/m)];radii=[speeds[0]/w]
     return dict(t=np.asarray(times),p=np.asarray(positions),K=np.asarray(energies),
-                v=np.asarray(speeds),r=np.asarray(radii),kicks=kicks,status=status)
+                v=np.asarray(speeds),r=np.asarray(radii),kicks=kicks,status=status,exit_index=exit_index)
 
 def tests():
     q,m=PARTICLES["Proton"];B=1.;U=2000.;f=resonance(q,m,B)
@@ -99,9 +109,16 @@ def tests():
     assert len(c["p"])==1
     d=simulate(q,m,.4,10000,resonance(q,m,.4))
     assert d["status"].startswith("Außenrand")
-    assert np.isclose(np.linalg.norm(d["p"][-1]),R)
-    assert np.max(np.linalg.norm(d["p"],axis=1))<=R+1e-10
-    print("14 Modelltests bestanden")
+    i=d["exit_index"]
+    assert i is not None
+    assert np.isclose(np.linalg.norm(d["p"][i]),R)
+    assert np.max(np.linalg.norm(d["p"][:i+1],axis=1))<=R+1e-10
+    assert np.isclose(np.linalg.norm(d["p"][-1]-d["p"][i]),.12)
+    assert np.allclose(d["K"][i:],d["K"][i])
+    assert np.allclose(np.diff(d["p"][i:],axis=0),np.diff(d["p"][i:],axis=0)[0])
+    default=simulate(q,m,1.,5000.,resonance(q,m,1.))
+    assert default["exit_index"] is not None
+    print("19 Modelltests bestanden")
 
 class GermanSlider(Slider):
     def _format(self,value):return de(value,2)
@@ -109,7 +126,8 @@ class GermanSlider(Slider):
 def main():
     fig=plt.figure(figsize=(16,9))
     fig.suptitle("Zyklotron – Teilchenbeschleunigung und Resonanz",fontsize=17,y=.98)
-    ax=fig.add_axes([.045,.39,.45,.48])
+    ax=fig.add_axes([.035,.39,.32,.48])
+    zoom=fig.add_axes([.37,.48,.19,.32])
     g=fig.add_axes([.58,.65,.38,.20])
     rf=fig.add_axes([.58,.38,.38,.17])
     status=fig.text(.04,.925,"",fontsize=11,weight="bold")
@@ -128,8 +146,8 @@ def main():
         sliders.append(GermanSlider(fig.add_axes([.38,yy,.29,.022]),"",lo,hi,valinit=val,valstep=step))
     match=Button(fig.add_axes([.38,.085,.29,.035]),"Resonanzfrequenz einstellen")
     fig.text(.75,.30,"Darstellung / Diagramm",weight="bold")
-    checks=CheckButtons(fig.add_axes([.75,.19,.22,.09]),["Magnetfeldsymbole","Gesamte Bahn","Spannungspfeil"],[True,True,True])
-    mode=RadioButtons(fig.add_axes([.75,.08,.22,.095]),["Kinetische Energie","Geschwindigkeit","Bahnradius"])
+    checks=CheckButtons(fig.add_axes([.75,.18,.22,.11]),["Magnetfeldsymbole","Gesamte Bahn","Spannungspfeil","Innen-Zoom"],[True,True,True,True])
+    mode=RadioButtons(fig.add_axes([.75,.065,.22,.10]),["Kinetische Energie","Geschwindigkeit","Bahnradius"])
     play=Button(fig.add_axes([.04,.035,.15,.035]),"Pause")
     restart=Button(fig.add_axes([.22,.035,.15,.035]),"Neu starten")
     reset=Button(fig.add_axes([.40,.035,.15,.035]),"Zurücksetzen")
@@ -143,8 +161,8 @@ def main():
         q,m,B,U,f,phase=params()
         if state["cache"] is None:state["cache"]=simulate(q,m,B,U,f,phase)
         d=state["cache"];k=int(state["fraction"]*(len(d["t"])-1));t=d["t"][k]
-        symbols,full,voltage_arrow=checks.get_status()
-        ax.clear();ax.set(xlim=(-34,34),ylim=(-34,34),aspect="equal",xlabel=r"$x$ / cm",ylabel=r"$y$ / cm")
+        symbols,full,voltage_arrow,show_zoom=checks.get_status()
+        ax.clear();ax.set(xlim=(-43,43),ylim=(-43,43),aspect="equal",xlabel=r"$x$ / cm",ylabel=r"$y$ / cm")
         ax.set_title("Duanten und Beschleunigungsspalt",fontsize=11)
         # Thin gap visualised with a small white strip; flight across it is instantaneous in the model.
         for theta1,theta2,col in [(-90,90,"#e3edf6"),(90,270,"#ece6f3")]:
@@ -157,8 +175,31 @@ def main():
                 for y in range(-24,25,8):
                     if x*x+y*y<26**2 and x:ax.text(x,y,"⊗",color=BLUE,alpha=.45,ha="center",va="center",fontsize=10)
         p=d["p"]*100
-        if full:ax.plot(*p.T,color="#a4bdac",lw=1,zorder=3)
-        ax.plot(*p[:k+1].T,color=GREEN,lw=1.7,zorder=4)
+        i=d["exit_index"]
+        end=i if i is not None else len(p)-1
+        past=min(k,end)
+        first=max(0,past-324)
+        if full:
+            ax.plot(*p[:end+1].T,color="#a4bdac",alpha=.32,lw=.45,zorder=3)
+        ax.plot(*p[first:past+1].T,color=GREEN,lw=.85,zorder=4)
+        if i is not None:
+            ax.plot(*p[i:].T,color=PURPLE,lw=1,ls="--",alpha=.65,zorder=4)
+            ax.scatter(*p[i],facecolors="white",edgecolors=PURPLE,s=35,zorder=6)
+            ax.annotate("Auskopplung",xy=p[i],xytext=p[-1]*.83,
+                        fontsize=8,color=PURPLE,ha="center",
+                        arrowprops=dict(arrowstyle="-",color=PURPLE,lw=.6))
+            if k>=i:ax.plot(*p[i:k+1].T,color=GREEN,lw=1.6,zorder=5)
+        zoom.clear()
+        zoom.set_visible(show_zoom)
+        if show_zoom:
+            extent=max(2.,float(np.max(np.abs(p[first:past+1])))*1.15)
+            zoom.set(xlim=(-extent,extent),ylim=(-extent,extent),aspect="equal",
+                     xlabel=r"$x$ / cm",ylabel=r"$y$ / cm",title="Bahn-Detail (Auto-Zoom)")
+            zoom.axvline(0,color="#718096",lw=.7,ls="--")
+            if full:zoom.plot(*p[:past+1].T,color="#a4bdac",lw=.45,alpha=.3)
+            zoom.plot(*p[first:past+1].T,color=GREEN,lw=.85)
+            if k<=end:zoom.scatter(*p[k],color=GREEN,s=23)
+            zoom.grid(alpha=.15)
         ax.scatter(*p[k],color=GREEN,s=32,zorder=6)
         ax.scatter(0,0,color="#536478",s=13,zorder=5)
         V=U*np.cos(2*np.pi*f*t+phase)
@@ -190,15 +231,15 @@ def main():
         rf.axvline(t*1e6,color="#536478",ls="--",lw=1)
         rf.set(xlabel=r"$t$ / µs",ylabel=r"$U$ / kV",title="Spaltspannung und Durchgänge")
         rf.grid(alpha=.2)
-        for A in [ax,g,rf]:
+        for A in [ax,zoom,g,rf]:
             for axis in (A.xaxis,A.yaxis):
                 axis.set_major_locator(MaxNLocator(5))
                 if not (A is g and axis is g.yaxis and mode.value_selected=="Geschwindigkeit"):
                     axis.set_major_formatter(FuncFormatter(lambda x,pos:de(x,2)))
         f0=resonance(q,m,B)
-        status.set_text((d["status"] if state["fraction"]>=1 else "Teilchen im Zyklotron")+"   |   "+r"$f_\mathrm{res}$ = "+de(f0/1e6,3)+" MHz")
-        info.set_text(r"$v$ = "+sci(d["v"][k])+" m/s   |   "+r"$E_\mathrm{kin}$ = "+sci(d["K"][k])+" J\n"+r"$r$ = "+de(d["r"][k]*100,2)+" cm   |   "+r"$f/f_\mathrm{res}$ = "+de(f/f0,4))
-        notice.set_text("Klassisches Modell: 1 keV Injektionsenergie; ideal schmaler Spalt, Auskopplung am Außenrand. Grün: Beschleunigung, Rot: Abbremsung im Spannungsdiagramm.")
+        status.set_text((d["status"] if state["fraction"]>=1 else "Teilchen ausgekoppelt" if i is not None and k>=i else "Teilchen im Zyklotron")+"   |   "+r"$f_\mathrm{res}$ = "+de(f0/1e6,3)+" MHz")
+        info.set_text(r"$v$ = "+sci(d["v"][k])+" m/s   |   "+r"$E_\mathrm{kin}$ = "+sci(d["K"][k])+" J\n"+(r"$r$ = "+de(d["r"][k]*100,2)+" cm" if np.isfinite(d["r"][k]) else "Feldfreier Austritt")+"   |   "+r"$f/f_\mathrm{res}$ = "+de(f/f0,4))
+        notice.set_text("Klassisches Modell: 1 keV Injektionsenergie; maximal 2 000 Halbumläufe. Auskopplung idealisiert: feldfreie Tangente ab Magnetrand.")
         fig.canvas.draw_idle()
     def change(_=None):
         if state["busy"]:return
@@ -226,7 +267,7 @@ def main():
         state["busy"]=True
         for s in sliders:s.reset()
         particle.set_active(0);mode.set_active(0)
-        for i,(a,b) in enumerate(zip(checks.get_status(),[True,True,True])):
+        for i,(a,b) in enumerate(zip(checks.get_status(),[True,True,True,True])):
             if a!=b:checks.set_active(i)
         state.update(busy=False,cache=None,exact=specs[2][3]*1e6);start(None)
     for i,s in enumerate(sliders):s.on_changed(frequency_change if i==2 else change)
