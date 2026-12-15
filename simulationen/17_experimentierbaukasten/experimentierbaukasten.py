@@ -186,8 +186,13 @@ def main():
     def field_dialog(existing=None):
         import tkinter as tk
         from tkinter import ttk,messagebox
-        root=tk.Tk();root.withdraw()
+        # Reuse the TkAgg window rather than creating a second Tk interpreter.
+        parent=getattr(fig.canvas.manager,"window",None)
+        own_root=not isinstance(parent,tk.Misc)
+        root=tk.Tk() if own_root else parent
+        if own_root:root.withdraw()
         win=tk.Toplevel(root);win.title("Feld konfigurieren")
+        if not own_root:win.transient(root)
         win.resizable(False,False)
         result=[]
         is_e=existing is None or bool(existing.Ex or existing.Ey) or not existing.B
@@ -237,9 +242,26 @@ def main():
         ttk.Button(frm,text="Abbrechen",command=win.destroy).grid(row=6,column=1,pady=8)
         win.protocol("WM_DELETE_WINDOW",win.destroy)
         win.update_idletasks();win.wait_visibility();win.grab_set();win.focus_force()
-        root.wait_window(win);root.destroy()
+        try:
+            root.wait_window(win)
+        finally:
+            if own_root:root.destroy()
         return result[0] if result else None
     def new_field(_=None):
+        # Open the dialog outside the Matplotlib Button release callback.
+        # Keep a reference to the single-shot timer until the next request.
+        if state.get("dialog_scheduled"):return
+        state["dialog_scheduled"]=True
+        state["pending"]=None;state["drag"]=None;state["preview"]=None
+        timer=fig.canvas.new_timer(interval=30)
+        timer.single_shot=True
+        def open_dialog():
+            try:configure_new_field()
+            finally:state["dialog_scheduled"]=False
+        timer.add_callback(open_dialog)
+        state["dialog_timer"]=timer
+        timer.start()
+    def configure_new_field():
         state["running"]=False;play.label.set_text("Start")
         free=[i for i,r in enumerate(state["regions"]) if not r.active]
         if not free:
@@ -247,17 +269,14 @@ def main():
         try:values=field_dialog()
         except Exception as exc:
             note.set_text("Felddialog nicht verfügbar: "+str(exc));fig.canvas.draw_idle();return
-        if values is None:return
-        idx=selected() if selected() in free else free[0]
+        if values is None:draw();return
+        idx=free[0]
         state["pending"]=(idx,values)
-        region_choice.set_active(idx);mouse.set_active(1)
         state["drag"]=None;state["preview"]=None
+        region_choice.set_active(idx);mouse.set_active(1)
         # Release stale widget mouse grabs after the modal dialog.
         if fig.canvas.mouse_grabber is not None:
             fig.canvas.release_mouse(fig.canvas.mouse_grabber)
-        if fig.canvas.widgetlock.locked():
-            owner=getattr(fig.canvas.widgetlock,"_owner",None)
-            if owner is not None:fig.canvas.widgetlock.release(owner)
         toolbar=getattr(fig.canvas,"toolbar",None)
         if toolbar is not None:
             mode=str(getattr(toolbar,"mode",""))
@@ -269,7 +288,7 @@ def main():
         fig.canvas.draw_idle()
         try:
             widget=fig.canvas.get_tk_widget()
-            widget.focus_set()
+            widget.after_idle(widget.focus_set)
         except AttributeError:pass
     def edit_field(_=None):
         r=state["regions"][selected()]
@@ -338,7 +357,7 @@ def main():
         ax.set(xlim=(-24,24),ylim=(-24,24),aspect="equal",xlabel=r"$x$ / cm",ylabel=r"$y$ / cm")
         ax.grid(alpha=.15)
         if state["pending"] is not None:
-            ax.set_title("ZEICHENMODUS – "+("zweite Ecke wählen" if state["drag"] is not None else "erste Ecke wählen"),color="#8853ad",fontsize=11)
+            ax.set_title("ZEICHENMODUS · Feld "+str(state["pending"][0]+1)+" – "+("zweite Ecke wählen" if state["drag"] is not None else "erste Ecke wählen"),color="#8853ad",fontsize=11)
         for i,r in enumerate(state["regions"]):
             if not r.active:continue
             c="#ce8030" if r.B and np.hypot(r.Ex,r.Ey)>1e-9 else "#2475bd" if r.B else "#8853ad";x,y,w,h=np.array([r.x,r.y,r.width,r.height])*100
@@ -457,6 +476,8 @@ def main():
         state["preview"]=geometry(event);draw()
     def release(event,force=False):
         if state["drag"] is None:return
+        if event.button!=1:return
+        if state["drag"][2]=="new" and not force and (event.x is None or event.y is None or not ax.bbox.contains(event.x,event.y)):return
         g=geometry(event);origin,idx,kind,*_=state["drag"]
         p=point(event)
         if kind=="new" and (p is None or np.linalg.norm(p-origin)<1):
@@ -469,9 +490,15 @@ def main():
         r=state["regions"][idx]
         values=state["pending"][1] if kind=="new" and state["pending"] is not None else (r.Ex,r.Ey,r.B)
         state["regions"][idx]=Region(x/100,y/100,w/100,h/100,*values,True)
-        if kind=="new":state["pending"]=None;mouse.set_active(2)
-        region_choice.set_active(idx);load_region();mark()
-        note.set_text("Feld "+str(idx+1)+" bearbeitet. Feldstärken einstellen und Berechnen / Start drücken.")
+        if kind=="new":state["pending"]=None
+        state["busy"]=True
+        try:
+            region_choice.set_active(idx)
+            if kind=="new":mouse.set_active(2)
+            load_region()
+        finally:state["busy"]=False
+        mark()
+        note.set_text("Feld "+str(idx+1)+" erstellt/bearbeitet. "+str(sum(not r.active for r in state["regions"]))+" freie Feldplätze. Neues Feld oder Berechnen / Start wählen.")
         fig.canvas.draw_idle()
     def delete_region(_):
         state["pending"]=None;state["drag"]=None;state["preview"]=None
