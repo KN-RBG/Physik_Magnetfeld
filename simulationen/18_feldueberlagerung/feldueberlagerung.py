@@ -143,9 +143,9 @@ class GermanSlider(Slider):
 def main():
     fig=plt.figure(figsize=(16,9))
     fig.suptitle("Überlagerung magnetischer Felder",fontsize=17,y=.98)
-    ax=fig.add_axes([.055,.39,.45,.51])
-    vec=fig.add_axes([.65,.57,.30,.31])
-    read=fig.text(.60,.51,"",fontsize=10,va="top",linespacing=1.35)
+    ax=fig.add_axes([.055,.455,.45,.455])
+    vec=fig.add_axes([.65,.61,.30,.29])
+    read=fig.text(.60,.555,"",fontsize=10,va="top",linespacing=1.35)
     note=fig.text(.045,.018,"Sonde und Feldquellen verschieben. Neutralpunkte numerisch gesucht; Feldlinien im Nahbereich maskiert.",fontsize=9)
     fig.text(.045,.27,"Versuchsanordnung",weight="bold")
     preset=RadioButtons(fig.add_axes([.045,.075,.22,.18]),list(PRESETS))
@@ -153,6 +153,7 @@ def main():
     choice=RadioButtons(fig.add_axes([.30,.16,.09,.095]),["1","2","3"])
     kind=RadioButtons(fig.add_axes([.40,.13,.14,.125]),["Leiter","Stabmagnet","Homogen"])
     active=CheckButtons(fig.add_axes([.30,.10,.09,.05]),["Aktiv"],[True])
+    add=Button(fig.add_axes([.40,.085,.14,.032]),"Quelle hinzufügen")
     fig.text(.57,.27,"Einstellungen der Feldquelle",weight="bold")
     sx=GermanSlider(fig.add_axes([.68,.22,.21,.019]),"", -18,18,valinit=-8)
     sy=GermanSlider(fig.add_axes([.68,.18,.21,.019]),"", -18,18,valinit=0)
@@ -160,9 +161,9 @@ def main():
     angle=GermanSlider(fig.add_axes([.68,.10,.21,.019]),"",0,360,valinit=0,valstep=5)
     fig.text(.57,.23,r"$x$ / cm",fontsize=9);fig.text(.57,.19,r"$y$ / cm",fontsize=9)
     slabel=fig.text(.57,.15,"",fontsize=9);fig.text(.57,.11,r"$\alpha$ / °",fontsize=9)
-    checks=CheckButtons(fig.add_axes([.055,.295,.47,.075]),["Einzelvektoren an der Sonde","Gesamtfeld-Pfeile","Ergebnis anzeigen"],[True,True,True])
-    lines_checks=CheckButtons(fig.add_axes([.57,.295,.25,.075]),["Feldlinien gesamt","Feldlinien einzeln","Neutralpunkte"],[False,False,False])
-    construction=RadioButtons(fig.add_axes([.83,.295,.15,.075]),["Pfeilkette","Parallelogramm"])
+    checks=CheckButtons(fig.add_axes([.055,.305,.45,.075]),["Einzelvektoren an der Sonde","Gesamtfeld-Pfeile","Ergebnis anzeigen"],[True,True,True])
+    lines_checks=CheckButtons(fig.add_axes([.57,.305,.25,.075]),["Feldlinien gesamt","Feldlinien einzeln","Neutralpunkte"],[False,False,False])
+    construction=RadioButtons(fig.add_axes([.83,.305,.15,.075]),["Pfeilkette","Parallelogramm"])
     reset=Button(fig.add_axes([.30,.045,.20,.035]),"Sonde in die Mitte")
     state=dict(sources=PRESETS["Gleichgerichtete Ströme"](),probe=np.array([0.,0.]),busy=False,drag=None,grid=None,roots=None)
     X,Y=np.meshgrid(np.linspace(-.20,.20,21),np.linspace(-.20,.20,21))
@@ -187,7 +188,25 @@ def main():
         s=state["sources"][selected()];s.kind=name;s.strength={"Leiter":10,"Stabmagnet":.5,"Homogen":.025}[name]
         state["grid"]=None;state["roots"]=None;load()
     def set_preset(name):
-        state["sources"]=PRESETS[name]();state["grid"]=None;state["roots"]=None;state["drag"]=None;load()
+        state["sources"]=PRESETS[name]();state["grid"]=None;state["roots"]=None;state["drag"]=None
+        choice.set_active(0);load()
+        if name=="Freier Versuch":
+            note.set_text("Freier Versuch: Feldart wählen und Quelle hinzufügen. Danach Position, Stärke und Richtung einstellen.")
+        else:note.set_text("Sonde und Feldquellen verschieben. Neutralpunkte numerisch gesucht; Feldlinien im Nahbereich maskiert.")
+        fig.canvas.draw_idle()
+    def add_source(_):
+        free=[i for i,s in enumerate(state["sources"]) if not s.active]
+        if not free:
+            note.set_text("Alle drei Feldquellen sind aktiv. Zum Ersetzen eine Quelle deaktivieren.");fig.canvas.draw_idle();return
+        idx=selected() if selected() in free else free[0]
+        name=kind.value_selected
+        positions=[(-.08,0),(.08,0),(0,.08)]
+        x,y=positions[idx]
+        state["sources"][idx]=Source(name,x,y,{"Leiter":10,"Stabmagnet":.5,"Homogen":.025}[name],0,True)
+        state["grid"]=None;state["roots"]=None
+        choice.set_active(idx);load()
+        note.set_text("Feldquelle "+str(idx+1)+" hinzugefügt. Feldart und Einstellungen ändern oder weitere Quelle hinzufügen.")
+        fig.canvas.draw_idle()
     def draw(_=None):
         if state["busy"]:return
         src=state["sources"];p=state["probe"]
@@ -196,10 +215,10 @@ def main():
         individual,arrows,reveal=checks.get_status()
         lines_all,lines_single,show_neutral=lines_checks.get_status()
         ax.clear();ax.set(xlim=(-20,20),ylim=(-20,20),aspect="equal",xlabel=r"$x$ / cm",ylabel=r"$y$ / cm")
-        ax.set_title("Magnetische Feldüberlagerung")
+        ax.set_title("Magnetische Feldüberlagerung" if any(s.active for s in src) else "Leerer Versuch – Feldquelle hinzufügen")
         ax.grid(alpha=.14)
         # Direction and compressed length; color indicates magnitude on a log scale.
-        if arrows and reveal:
+        if arrows and reveal and np.any(np.isfinite(mag)&(mag>1e-14)):
             scale=1e-5
             size=np.where(mag>0,np.log1p(mag/scale),0)
             size=np.minimum(size,4)
@@ -305,7 +324,7 @@ def main():
     def center(_):state["probe"]=np.zeros(2);draw()
     preset.on_clicked(set_preset);choice.on_clicked(load);kind.on_clicked(change_kind);active.on_clicked(change)
     for s in [sx,sy,strength,angle]:s.on_changed(change)
-    checks.on_clicked(draw);lines_checks.on_clicked(draw);construction.on_clicked(draw);reset.on_clicked(center)
+    checks.on_clicked(draw);lines_checks.on_clicked(draw);construction.on_clicked(draw);reset.on_clicked(center);add.on_clicked(add_source)
     fig.canvas.mpl_connect("button_press_event",press);fig.canvas.mpl_connect("motion_notify_event",motion);fig.canvas.mpl_connect("button_release_event",release)
     load();plt.show()
 if __name__=="__main__":
