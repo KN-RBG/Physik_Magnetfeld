@@ -235,7 +235,8 @@ def main():
             except ValueError as exc:messagebox.showerror("Ungültige Eingabe",str(exc),parent=win)
         ttk.Button(frm,text="Übernehmen" if existing else "Feld zeichnen",command=accept).grid(row=6,column=0,pady=8)
         ttk.Button(frm,text="Abbrechen",command=win.destroy).grid(row=6,column=1,pady=8)
-        win.protocol("WM_DELETE_WINDOW",win.destroy);win.transient();win.grab_set();win.focus_force()
+        win.protocol("WM_DELETE_WINDOW",win.destroy)
+        win.update_idletasks();win.wait_visibility();win.grab_set();win.focus_force()
         root.wait_window(win);root.destroy()
         return result[0] if result else None
     def new_field(_=None):
@@ -250,7 +251,26 @@ def main():
         idx=selected() if selected() in free else free[0]
         state["pending"]=(idx,values)
         region_choice.set_active(idx);mouse.set_active(1)
-        note.set_text("Neues Feld: Rechteck mit gedrückter linker Maustaste aufziehen.");fig.canvas.draw_idle()
+        state["drag"]=None;state["preview"]=None
+        # Release stale widget mouse grabs after the modal dialog.
+        if fig.canvas.mouse_grabber is not None:
+            fig.canvas.release_mouse(fig.canvas.mouse_grabber)
+        if fig.canvas.widgetlock.locked():
+            owner=getattr(fig.canvas.widgetlock,"_owner",None)
+            if owner is not None:fig.canvas.widgetlock.release(owner)
+        toolbar=getattr(fig.canvas,"toolbar",None)
+        if toolbar is not None:
+            mode=str(getattr(toolbar,"mode",""))
+            if "pan" in mode.lower():toolbar.pan()
+            elif "zoom" in mode.lower():toolbar.zoom()
+        note.set_text("Neues Feld: Rechteck aufziehen ODER zwei gegenüberliegende Ecken anklicken.")
+        mark()
+        ax.set_title("ZEICHENMODUS – erste Ecke wählen",color="#8853ad")
+        fig.canvas.draw_idle()
+        try:
+            widget=fig.canvas.get_tk_widget()
+            widget.focus_set()
+        except AttributeError:pass
     def edit_field(_=None):
         r=state["regions"][selected()]
         if not r.active:
@@ -302,7 +322,7 @@ def main():
         rr,kind,p,v,a=PRESETS[name]
         state["busy"]=True
         state["regions"]=[Region(**vars(r)) for r in rr]
-        state["pending"]=None
+        state["pending"]=None;state["drag"]=None;state["preview"]=None
         particle.set_active(list(PARTICLES).index(kind))
         for s,val in zip(start,[p[0]*100,p[1]*100,v/1e5,a,2,1,1836]):s.set_val(val)
         state["busy"]=False
@@ -317,6 +337,8 @@ def main():
         ax.clear()
         ax.set(xlim=(-24,24),ylim=(-24,24),aspect="equal",xlabel=r"$x$ / cm",ylabel=r"$y$ / cm")
         ax.grid(alpha=.15)
+        if state["pending"] is not None:
+            ax.set_title("ZEICHENMODUS – "+("zweite Ecke wählen" if state["drag"] is not None else "erste Ecke wählen"),color="#8853ad",fontsize=11)
         for i,r in enumerate(state["regions"]):
             if not r.active:continue
             c="#ce8030" if r.B and np.hypot(r.Ex,r.Ey)>1e-9 else "#2475bd" if r.B else "#8853ad";x,y,w,h=np.array([r.x,r.y,r.width,r.height])*100
@@ -390,9 +412,19 @@ def main():
         if event.x is None or event.y is None:return None
         return np.clip(ax.transData.inverted().transform((event.x,event.y)),-24,24)
     def click(event):
-        if event.inaxes!=ax or event.button!=1:return
+        if event.button!=1 or event.x is None or event.y is None or not ax.bbox.contains(event.x,event.y):return
         p=point(event)
         if p is None:return
+        if state["pending"] is not None:
+            if state["drag"] is not None and state["drag"][2]=="new":
+                if np.linalg.norm(p-state["drag"][0])>=1:
+                    release(event,force=True)
+                return
+            state["drag"]=(p,state["pending"][0],"new",0,0,0,0)
+            state["running"]=False
+            note.set_text("Zweite Ecke wählen: ziehen oder erneut klicken.")
+            fig.canvas.draw_idle()
+            return
         if mouse.value_selected.startswith("Start"):
             x,y=np.clip(p,-23,23)
             state["busy"]=True;start[0].set_val(x);start[1].set_val(y);state["busy"]=False;mark()
@@ -423,12 +455,15 @@ def main():
     def motion(event):
         if state["drag"] is None:return
         state["preview"]=geometry(event);draw()
-    def release(event):
+    def release(event,force=False):
         if state["drag"] is None:return
         g=geometry(event);origin,idx,kind,*_=state["drag"]
         p=point(event)
+        if kind=="new" and (p is None or np.linalg.norm(p-origin)<1):
+            # A single click sets the first corner; keep it for the next click.
+            return
         state["drag"]=None;state["preview"]=None
-        if g is None or (kind=="new" and (p is None or np.linalg.norm(p-origin)<1)):
+        if g is None:
             draw();return
         x,y,w,h=g
         r=state["regions"][idx]
@@ -439,6 +474,7 @@ def main():
         note.set_text("Feld "+str(idx+1)+" bearbeitet. Feldstärken einstellen und Berechnen / Start drücken.")
         fig.canvas.draw_idle()
     def delete_region(_):
+        state["pending"]=None;state["drag"]=None;state["preview"]=None
         state["regions"][selected()].active=False
         load_region();mark()
         note.set_text("Feld gelöscht; freier Platz für ein neues Feld.")
@@ -476,6 +512,11 @@ def main():
             state["busy"]=False;load_region();compute()
         except Exception as exc:
             state["busy"]=False;note.set_text("Laden fehlgeschlagen: "+str(exc));fig.canvas.draw_idle()
+    def cancel_drawing(event):
+        if event.key=="escape":
+            state["pending"]=None;state["drag"]=None;state["preview"]=None
+            mouse.set_active(0);note.set_text("Zeichnen abgebrochen.");draw()
+    fig.canvas.mpl_connect("key_press_event",cancel_drawing)
     preset.on_clicked(preset_change);particle.on_clicked(mark);region_choice.on_clicked(load_region)
     enabled.on_clicked(update_region)
     for s in controls:s.on_changed(update_region)
