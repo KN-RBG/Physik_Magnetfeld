@@ -90,6 +90,15 @@ def analyser(m,q,B,y0,u):
     valid=bool(0<y[-1]<=D_MAX and np.max(x)<=.37 and np.min(y)>=-.02 and np.max(y)<=D_MAX)
     return p,valid,y[-1]
 
+def spectrum_limits(hits,auto=True):
+    """Detector coordinates in cm; display only, no change to physical hits."""
+    if not auto or not hits:return 0.,65.
+    ds=[100*d for _,d,_ in hits]
+    lo,hi=min(ds),max(ds)
+    width=min(65.,max(4.,1.4*(hi-lo)))
+    left=max(0.,min((lo+hi-width)/2,65.-width))
+    return left,left+width
+
 def tests():
     m=20*U_ATOM;q=E;v=1e5;B=.2;Ef=1000;Bf=.01
     assert np.isclose(acceleration(required_voltage(m,q,v),m,q),v)
@@ -113,7 +122,13 @@ def tests():
     assert np.isclose(d,2*radius(m,q,v,B))
     p,ok,d=analyser(m,q,B,.001,[v,.1*v])
     assert np.isclose(d,.001+2*m*v/(q*B))
-    print("16 Modelltests bestanden")
+    assert spectrum_limits([],True)==(0.,65.)
+    assert spectrum_limits([(20,.57,"green")],False)==(0.,65.)
+    assert np.allclose(spectrum_limits([(20,.57,"green")]),(55.,59.))
+    lo,hi=spectrum_limits([(20,.57,"green"),(21,.59,"blue")])
+    assert lo<57 and hi>59 and hi-lo<10
+    assert np.allclose(spectrum_limits([(20,.65,"green")]),(61.,65.))
+    print("21 Modelltests bestanden")
 
 class GermanSlider(Slider):
     def _format(self,value):return de(value,2)
@@ -143,7 +158,7 @@ def main():
         sliders.append(GermanSlider(fig.add_axes([.44,yy,.18,.021]),"",lo,hi,valinit=val,valstep=step))
     fig.text(.69,.31,"Betriebsart",weight="bold")
     mode=RadioButtons(fig.add_axes([.69,.22,.28,.075]),["Feste Beschleunigungsspannung","Gemisch mit Geschwindigkeitsstreuung"])
-    checks=CheckButtons(fig.add_axes([.69,.09,.28,.115]),["Massenzahlen einblenden","Magnetfeldsymbole","Messlinie"],[True,True,True])
+    checks=CheckButtons(fig.add_axes([.69,.09,.28,.115]),["Massenzahlen einblenden","Magnetfeldsymbole","Messlinie","Detektor: Auto-Zoom"],[True,True,True,True])
     record=Button(fig.add_axes([.04,.035,.15,.035]),"Messwert aufnehmen")
     reset=Button(fig.add_axes([.22,.035,.13,.035]),"Zurücksetzen")
     match=Button(fig.add_axes([.37,.035,.24,.035]),"Spannung für erstes Isotop")
@@ -158,7 +173,7 @@ def main():
         ef,bf,ba,ub,dm,q=params()
         v=selected_velocity(ef,bf)
         spread=mode.value_selected.startswith("Gemisch")
-        reveal,field,measurement=checks.get_status()
+        reveal,field,measurement,auto_zoom=checks.get_status()
         masses=GROUPS[group.value_selected]
         ax.clear()
         ax.set(xlim=(-26,39),ylim=(-6,70),aspect="equal",xlabel=r"$x$ / cm",ylabel=r"$y$ / cm")
@@ -221,16 +236,32 @@ def main():
             ax.plot([-2,3],[dm*100]*2,color=RED,lw=1.8)
             ax.annotate("",xy=(-3,dm*100),xytext=(-3,0),arrowprops=dict(arrowstyle="<->",color=RED))
         ax.grid(alpha=.15)
-        spec.clear();spec.set_title("Detektorsignale (schematisch)",fontsize=10)
-        spec.set(xlim=(0,65),ylim=(0,1.15),xlabel=r"$d$ / cm",ylabel="Signal (rel.)")
+        spec.clear()
+        spec.set_title("Detektorsignale – "+("Auto-Zoom" if auto_zoom and hits else "Gesamtskala"),fontsize=10)
+        left,right=spectrum_limits(hits,auto_zoom)
+        spec.set(xlim=(left,right),ylim=(0,1.52 if reveal else 1.15),xlabel=r"$d$ / cm",ylabel="Signal (rel.)")
         spec.set_yticks([])
         for A,d,c in hits:
-            spec.vlines(d*100,0,1,color=c,lw=2.5)
+            spec.vlines(d*100,0,1,color=c,lw=2)
         if reveal:
+            labels=[]
             for A in masses:
-                ds=[d for a,d,c in hits if a==A]
-                if ds:spec.text(np.mean(ds)*100,1.03,str(A),ha="center",color=COLORS[masses.index(A)],fontsize=9)
-        if measurement:spec.axvline(dm*100,color=RED,ls="--")
+                ds=[100*d for a,d,c in hits if a==A]
+                if ds:labels.append((float(np.mean(ds)),A,COLORS[masses.index(A)],len(ds)))
+            # Separate labels into rows when their horizontal positions are close.
+            occupied=[-np.inf]*3
+            for x,A,c,count in sorted(labels):
+                row=next((i for i,last in enumerate(occupied) if x-last>.27*(right-left)),int(np.argmin(occupied)))
+                occupied[row]=x
+                y=1.07+row*.16
+                tx=float(np.clip(x,left+.14*(right-left),right-.14*(right-left)))
+                label=str(A)+" u"
+                if count==1:label+="\n"+de(x,2)+" cm"
+                spec.annotate(label,xy=(x,1),xytext=(tx,y),ha="center",va="bottom",fontsize=8,color=c,arrowprops=dict(arrowstyle="-",color=c,lw=.6))
+        if measurement:
+            if left<=dm*100<=right:spec.axvline(dm*100,color=RED,ls="--")
+            else:spec.text(.02,.04,"Messlinie außerhalb des Ausschnitts",transform=spec.transAxes,fontsize=8,color=RED)
+        if not hits:spec.text(.5,.5,"Keine Detektortreffer",transform=spec.transAxes,ha="center",color="#536478",fontsize=9)
         for a in [ax,zoom,spec]:
             for axis in (a.xaxis,a.yaxis):
                 axis.set_major_locator(MaxNLocator(5))
@@ -288,7 +319,7 @@ def main():
         state["busy"]=True
         for s in sliders:s.reset()
         group.set_active(0);charge.set_active(0);mode.set_active(0)
-        for i,(a,b) in enumerate(zip(checks.get_status(),[True,True,True])):
+        for i,(a,b) in enumerate(zip(checks.get_status(),[True,True,True,True])):
             if a!=b:checks.set_active(i)
         state["rows"].clear();state["busy"]=False;note.set_text("");draw()
     for s in sliders:s.on_changed(change)
