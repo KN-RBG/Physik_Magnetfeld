@@ -299,7 +299,7 @@ def main():
             else:
                 a=np.deg2rad(s.angle);half=BAR_HALF*100;w=BAR_WIDTH*100
                 transform=Affine2D().rotate_deg(s.angle).translate(x,y)+ax.transData
-                for left,col,label in [(-half,"#3976b9","S"),(0,"#c84242","N")]:
+                for left,col,label in [(-half,"#21815e","S"),(0,"#c84242","N")]:
                     ax.add_patch(Rectangle((left,-w/2),half,w,transform=transform,facecolor=col,edgecolor="none",zorder=5))
                     pos=np.array([x,y])+(left+half/2)*np.array([np.cos(a),np.sin(a)])
                     ax.text(*pos,label,color="white",ha="center",va="center",weight="bold",fontsize=9,zorder=6)

@@ -173,7 +173,7 @@ def main():
             for x0,j in ([(0,i)] if mode==MODES[0] else [(-d/2,i),(d/2,i*k)]):
                 for left in [True,False]:
                     north=(not left)==(j>=0)
-                    ax.add_patch(Rectangle((x0-.32 if left else x0,-.13),.32,.26,color=("#cf4444" if north else "#437bc1") if j else "#888",zorder=5))
+                    ax.add_patch(Rectangle((x0-.32 if left else x0,-.13),.32,.26,color=("#cf4444" if north else "#21815e") if j else "#888",zorder=5))
                     ax.text(x0+(-.16 if left else .16),0,("N" if north else "S") if j else "–",ha="center",va="center",color="white",zorder=6)
         else:
             if mode==MODES[2]: points=[(0,0,i)]
@@ -185,7 +185,7 @@ def main():
                 ax.text(x0,y0,"•" if j>0 else "×" if j<0 else "–",ha="center",va="center",fontsize=10,zorder=6)
         if compass:
             artists["circle"]=ax.add_patch(Circle(probe,.13,facecolor="white",edgecolor="#555",alpha=.85,zorder=7))
-            artists["south"],=ax.plot([],[],color="#437bc1",lw=3,zorder=8)
+            artists["south"],=ax.plot([],[],color="#21815e",lw=3,zorder=8)
             artists["north"]=ax.add_patch(FancyArrowPatch(probe,probe,arrowstyle="-|>",mutation_scale=14,color="#cf4444",lw=2,zorder=9))
             artists["label"]=ax.text(.02,.98,"",transform=ax.transAxes,va="top")
             update_probe(False)

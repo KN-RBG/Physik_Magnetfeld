@@ -5,7 +5,7 @@ Stand: 12.12.2026. Implementierungsstand siehe Tabelle.
 ## Physikalische Simulationen
 | Kapitel | Thema | HTML | Python |
 |---|---|---|---|
-| 2.1 | Magnetfelder und Feldlinien (Stabmagnete, Leiter, Spulen) | Vom Nutzer freigegeben | Nutzerfreigabe nach Layoutkorrektur |
+| 2.1 | Magnetfelder und Feldlinien (Stabmagnete, Leiter, Spulen) | V1.1 freigegeben, 18 Browserprüfungen bestanden | V1.1 freigegeben, 5 Modelltests und 5 Darstellungsgruppen bestanden |
 | 2.2 | Lorentzkraft und Dreifingerregel | Implementiert und im Portal mit QR-Code verlinkt; Praxistest offen | Überarbeitet, HTML-Umsetzung vom Nutzer beauftragt |
 | 2.2 | Kräfte zwischen parallelen Leitern | Implementiert; HTML-Modelltests bestanden, Browser-Praxistest offen | Python nach Nutzerfeedback überarbeitet |
 | 2.3 | Kraft auf stromdurchflossene Leiter | Implementiert, acht Modelltests bestanden; Browser-Praxistest offen | Implementiert; Modelltests und Praxistest offen |
@@ -22,7 +22,7 @@ Stand: 12.12.2026. Implementierungsstand siehe Tabelle.
 | 2.7 | Massenspektrometer | Implementiert; 20 HTML-Modelltests bestanden; Browser-Praxistest offen | Nutzerfreigabe nach Filter-, Auto-Zoom- und Layoutkorrekturen |
 | 2.7 | Zyklotron | Implementiert; 18 HTML-Modelltests bestanden; Browser-Praxistest offen | Nutzerfreigabe nach Bahnzoom-, Auskopplungs- und Layoutkorrekturen |
 | 2.7 | Experimentierbaukasten für Teilchen in Feldern | Implementiert; 17 HTML-Modelltests bestanden | Python freigegeben; HTML-Browser-Praxistest offen |
-| 2.8 | Überlagerung von Feldern | Implementiert; 18 HTML-Modelltests bestanden | Python freigegeben; HTML-Browser-Praxistest offen |
+| 2.8 | Überlagerung von Feldern | V1.1 freigegeben, 12 Browserprüfungen bestanden | V1.1 freigegeben, 17 Modelltests und 3 Darstellungsgruppen bestanden |
 
 ## Virtuelle Experimente
 - [ ] Fadenstrahlrohr (Pilotprojekt)
@@ -72,3 +72,12 @@ Fachliche Prüfung, Grenzfälle, Bedienbarkeit, Vergleich HTML/Python, Veröffen
 - Einheitenzeichen, Zahlen, mathematische Funktionen und beschreibende Indizes aufrecht; variable Indizes kursiv. Beispiele: *B* / mT, *I* / A, *v* / (m/s), *E*ₖᵢₙ / eV, *μ*₀, *μ*ᵣ.
 - Python: Matplotlib-Mathtext für Formelzeichen (Einheiten außerhalb von Mathtext oder mit \\mathrm{}). HTML: kursiv gesetzte Formelzeichen, aufrechte Einheiten; Canvas-Beschriftungen mit getrennten Schriftstilen für Symbole und Einheiten. Keine Ersetzung interner Variablennamen.
 - Vor Freigabe sämtliche sichtbaren Beschriftungen beider Versionen prüfen.
+
+## Freigegebene Farbüberarbeitung am 25.12.2026
+
+- B01 – Magnetfelder und Feldlinien: Südpol von Stabmagneten und Südende der Kompassnadel grün (`#21815e`), Nordpol weiterhin rot; beide Fassungen (Python/HTML).
+- B18 – Überlagerung magnetischer Felder: Südpol der Stabmagnete grün (`#21815e`), Nordpol weiterhin rot; beide Fassungen (Python/HTML).
+- Feldlinienfarben, sonstige Darstellungsfarben, Berechnungsmodelle, Bedienung und bisherige URLs unverändert.
+- Prüfung: B01 5 Modelltests, 5 Python-Darstellungsgruppen, 18 Chromium-Browserprüfungen; B18 17 Modelltests, 3 Python-Darstellungsgruppen, 12 Chromium-Browserprüfungen. Drei Browserauflösungen (1920×1080, 1366×768, 1024×768). Native Windows-Ausführung nicht erneut geprüft. Persönliche Veröffentlichungsfreigabe vom 25.12.2026.
+
+Die zentralen Versionsstände von B01 und B18 werden bei Veröffentlichung auf V1.1 aktualisiert. Andere Simulationen bleiben unverändert. Siehe [Entwicklungsstand](ENTWICKLUNGSSTAND.md).

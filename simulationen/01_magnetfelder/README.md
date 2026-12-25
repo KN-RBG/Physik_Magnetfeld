@@ -19,3 +19,7 @@ Status: Überarbeitung nach erstem Nutzertest implementiert; erneuter praktische
 ## HTML-Version
 
 `index.html` ist eine eigenständige Canvas-Anwendung ohne externe Bibliotheken. Gleiche Modellgleichungen, Flusskonturen per Marching Squares, getrennte Kompassebene. Drei numerische Referenztests, sechs Zeichenroutinen mit simuliertem Canvas und Nullstromtest bestanden. Visueller Browser-Praxistest offen. Python-Version vom Nutzer freigegeben; Reset-Layout korrigiert.
+
+## Portalversion V1.1 (25.12.2026)
+
+In Python und HTML ist der Südpol der Stabmagnete (einschließlich Polungsumkehr) und das Südende der Kompassnadel einheitlich grün (`#21815e`); Nord bleibt rot. Feldlinien, Berechnungen, Bedienung und URLs bleiben unverändert. 5 Modelltests, 5 Python-Darstellungsgruppen und 18 Chromium-Browserprüfungen in drei Auflösungen bestanden. Native Windows-Ausführung nicht erneut geprüft. Veröffentlichungsfreigabe erteilt.
