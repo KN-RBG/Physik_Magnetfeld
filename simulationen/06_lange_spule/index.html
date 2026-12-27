@@ -1,6 +1,49 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Magnetfeld einer Spule</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#203044;font:16px system-ui,sans-serif}main{max-width:1450px;margin:auto;padding:20px}a{color:#245d9b}h1{margin:16px 0 8px}h2{font-size:1.15rem;margin:0 0 14px}.top{display:grid;grid-template-columns:1.15fr 1fr;gap:18px}.bottom{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:18px;margin-top:18px}.panel{background:white;border:1px solid #d5dce5;border-radius:8px;padding:18px;min-width:0}canvas{width:100%;height:auto;display:block}#scene{touch-action:none}label{display:block;margin:10px 0;line-height:1.45}input[type=range],select{width:100%;font:inherit}input{accent-color:#245d9b}output{float:right;font-weight:650}button,select{font:inherit;padding:9px;border:1px solid #aebdcd;border-radius:6px;background:white;color:#203044}button{cursor:pointer;margin-top:12px}.readout{font-weight:650;display:flex;flex-wrap:wrap;gap:12px 28px;margin:20px 0}.hint{font-size:.92rem;color:#536478;line-height:1.5}@media(max-width:850px){.top,.bottom{grid-template-columns:1fr}main{padding:10px}}
 </style></head><body><main><a href="../../index.html">← Magnetfeld</a> · <a href="https://kn-rbg.github.io/Physik_Simulationen/">Simulationsportal</a><h1>Magnetfeld einer Spule</h1><p>Kursstufe – endliche Luftspule und idealisierte lange Spule mit Kern</p><div class="readout"><span id="probeValue"></span><span id="centerValue"></span></div><div class="top"><section class="panel"><h2 id="sceneTitle">Berechnetes Feld im Längsschnitt</h2><canvas id="scene" width="760" height="420" aria-label="Magnetische Flusskonturen und verschiebbare Hallsonde"></canvas><p class="hint" id="info"></p><p class="hint">Hallsonde direkt auf der Achse verschieben. Feldlinien auf Basis der magnetischen Flussfunktion; Windungssymbole schematisch.</p></section><section class="panel"><h2>Quantitative Untersuchung</h2><canvas id="graph" width="640" height="420" aria-label="Diagramm der magnetischen Flussdichte"></canvas><p id="formula"></p><p class="hint" id="note"></p></section></div><div class="bottom"><section class="panel"><h2>Modell / Darstellung</h2><label>Spulenmodell<select id="mode"><option value="air">Endliche Luftspule</option><option value="core">Ideale lange Spule mit Kern</option></select></label><label><input id="fields" type="checkbox" checked> Magnetfeldlinien</label><label><input id="probe" type="checkbox" checked> Hallsonde</label><label><input id="compare" type="checkbox" checked> Vergleich mit idealer Spule</label></section><section class="panel"><h2>Spulenparameter</h2><label>Windungszahl <i>N</i> <output id="No"></output><input id="N" type="range" min="20" max="1000" step="20" value="200"></label><label>Stromstärke <i>I</i> / A <output id="Io"></output><input id="I" type="range" min="-5" max="5" step=".1" value="2"></label><label>Spulenlänge <i>l</i> / cm <output id="Lo"></output><input id="L" type="range" min="5" max="40" step="1" value="20"></label><label>Spulenradius <i>R</i> / cm <output id="Ro"></output><input id="R" type="range" min="1" max="8" step=".5" value="2.5"></label><label>Relative Permeabilität <i>μ</i><sub>r</sub> (logarithmisch) <output id="mo"></output><input id="m" type="range" min="0" max="4" step=".01" value="0" disabled></label><label>Sondenposition <i>x</i> / cm <output id="xo"></output><input id="x" type="range" min="-30" max="30" step=".5" value="0"></label></section><section class="panel"><h2>Diagramm</h2><select id="plot" aria-label="Diagramm"><option value="0">𝐵 entlang der Achse</option><option value="1">𝐵 gegen 𝑁</option><option value="2">𝐵 gegen 𝐼</option><option value="3">𝐵 gegen 𝑙</option><option value="4">𝐵 gegen 𝑅</option><option value="5">𝐵 gegen 𝜇ᵣ</option></select><button id="reset">Zurücksetzen</button><p><a href="lange_spule.py" download>Python-Version herunterladen</a></p><p class="hint">PC empfohlen. Bei Änderung der Geometrie werden die Feldlinien neu berechnet.</p></section></div></main><script>
+// DPR-Grafik: Die ursprünglichen Modell-/Zeichenkoordinaten bleiben unverändert.
+// Die Pixeldichte ist eine Eigenschaft des Backing Store, nicht des Modells.
+const dprSurfaces=[...document.querySelectorAll("canvas")].map(cv=>{
+ const w=cv.width,h=cv.height;
+ cv.dataset.logicalWidth=w;cv.dataset.logicalHeight=h;
+ if(getComputedStyle(cv).aspectRatio.startsWith("auto"))cv.style.aspectRatio=w+" / "+h;
+ return {cv,w,h};
+});
+function dprResize(){
+ let changed=false;
+ for(const {cv,w,h} of dprSurfaces){
+  const r=cv.getBoundingClientRect(),s=getComputedStyle(cv);
+  if(!r.width||!r.height)continue;
+  const cw=r.width-parseFloat(s.borderLeftWidth)-parseFloat(s.borderRightWidth)-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);
+  const ch=r.height-parseFloat(s.borderTopWidth)-parseFloat(s.borderBottomWidth)-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom);
+  const factor=Math.min(3,Math.max(1,window.devicePixelRatio||1));
+  const bw=Math.max(1,Math.round(cw*factor)),bh=Math.max(1,Math.round(ch*factor));
+  if(cv.width!==bw||cv.height!==bh){
+   cv.width=bw;cv.height=bh;
+   cv.getContext("2d").setTransform(bw/w,0,0,bh/h,0,0);
+   changed=true;
+  }
+ }
+ return changed;
+}
+dprResize();
+function dprWatch(redraw){
+ const refresh=()=>{if(dprResize())redraw()};
+ const ro=new ResizeObserver(refresh);
+ dprSurfaces.forEach(({cv})=>ro.observe(cv));
+ window.addEventListener("resize",refresh);
+ let mq;
+ function watchRatio(){
+  if(mq)mq.removeEventListener("change",onRatio);
+  mq=matchMedia("(resolution: "+window.devicePixelRatio+"dppx)");
+  mq.addEventListener("change",onRatio);
+ }
+ function onRatio(){refresh();watchRatio()}
+ watchRatio();
+ refresh();
+}
+</script>
+<script>
 "use strict";
 
 /* Physikalische Typografie: Formelzeichen kursiv, Einheiten aufrecht. */
@@ -73,4 +116,7 @@ const physicsIds=["probeValue","centerValue","info","formula"];
 function updatePhysicsOutputs(){for(const id of physicsIds){let el=document.getElementById(id);if(!el)continue;let value=el.textContent;if(el.dataset.physicsValue===value&&el.querySelector("i,sub"))continue;el.dataset.physicsValue=value;physicsText(el,value)}}
 const physicsObserver=new MutationObserver(records=>{physicsObserver.disconnect();try{updatePhysicsOutputs()}finally{for(const id of physicsIds){let el=document.getElementById(id);if(el)physicsObserver.observe(el,{childList:true,characterData:true,subtree:true})}}});
 updatePhysicsOutputs();for(const id of physicsIds){let el=document.getElementById(id);if(el)physicsObserver.observe(el,{childList:true,characterData:true,subtree:true})}
+
+// Größenwechsel: nur neu zeichnen, weder Modell noch Zeit zurücksetzen.
+dprWatch(render);
 </script></body></html>

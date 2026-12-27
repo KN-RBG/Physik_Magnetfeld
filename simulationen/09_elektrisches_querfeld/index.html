@@ -1,6 +1,49 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geladene Teilchen im elektrischen Querfeld</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#203044;font:16px system-ui,sans-serif}main{max-width:1450px;margin:auto;padding:20px}a{color:#245d9b}h1{margin:16px 0 8px}h2{font-size:1.15rem;margin:0 0 14px}.top{display:grid;grid-template-columns:1.15fr 1fr;gap:18px}.bottom{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:18px;margin-top:18px}.panel{background:white;border:1px solid #d5dce5;border-radius:8px;padding:18px;min-width:0}canvas{width:100%;height:auto;display:block}#scene{touch-action:none;cursor:crosshair}label{display:block;margin:10px 0;line-height:1.45}input[type=range],select{width:100%;font:inherit}input{accent-color:#245d9b}output{float:right;font-weight:650}button,select{font:inherit;padding:9px;border:1px solid #aebdcd;border-radius:6px;background:white;color:#203044}button{cursor:pointer;margin:8px 4px 0 0}.readout{font-weight:650;display:flex;flex-wrap:wrap;gap:12px 28px;margin:20px 0}.hint{font-size:.92rem;color:#536478;line-height:1.5}@media(max-width:850px){.top,.bottom{grid-template-columns:1fr}main{padding:10px}}
 </style></head><body><main><a href="../../index.html">← Magnetfeld</a> · <a href="https://kn-rbg.github.io/Physik_Simulationen/">Simulationsportal</a><h1>Geladene Teilchen im elektrischen Querfeld</h1><p>Kursstufe – Bewegung im Kondensator und im feldfreien Raum</p><div class="readout"><span id="field"></span><span id="vx"></span><span id="vy"></span><span id="energy"></span></div><div class="top"><section class="panel"><h2>Teilchenbahn</h2><canvas id="scene" width="760" height="460" aria-label="Kondensator, frei positionierbares Teilchen und Schirm"></canvas><p id="info"></p><p class="hint">Startposition durch Klicken oder Ziehen innerhalb des Kondensators frei wählen. Beide Achsen haben denselben geometrischen Maßstab.</p></section><section class="panel"><h2>Quantitative Untersuchung</h2><canvas id="graph" width="680" height="460" aria-label="Synchronisiertes Bewegungsdiagramm"></canvas><p id="note"></p><p><i>a</i><sub><i>x</i></sub> = 0 · <i>a</i><sub><i>y</i></sub> = qU / (md) im Feld</p></section></div><div class="bottom"><section class="panel"><h2>Teilchen / Darstellung</h2><label>Teilchenart<select id="particle"><option value="0">Elektron</option><option value="1">Proton</option><option value="2">Alpha-Teilchen</option></select></label><label><input id="showE" type="checkbox" checked> Elektrisches Feld</label><label><input id="showV" type="checkbox" checked> Geschwindigkeit <i>v</i></label><label><input id="showC" type="checkbox" checked> Komponenten <i>v</i><sub><i>x</i></sub>, <i>v</i><sub><i>y</i></sub></label><label><input id="showF" type="checkbox" checked> Kraft <i>F</i> und Beschleunigung a</label><label><input id="showPath" type="checkbox" checked> Gesamte Bahn</label></section><section class="panel"><h2>Versuchsparameter</h2><label>Spannung <i>U</i> / V<output id="Uo"></output><input id="U" type="range" min="-1000" max="1000" step="10" value="20"></label><label>Plattenabstand <i>d</i> / cm<output id="do"></output><input id="d" type="range" min="2" max="12" step="0.5" value="4"></label><label>Plattenlänge <i>L</i> / cm<output id="Lo"></output><input id="L" type="range" min="4" max="20" step="0.5" value="10"></label><label>Anfangsgeschwindigkeit <i>v</i><sub>0</sub> / (km/s)<output id="vo"></output><input id="v" type="range" min="500" max="10000" step="100" value="5000"></label><label>Eintrittswinkel <i>α</i> / °<output id="angleo"></output><input id="angle" type="range" min="-45" max="45" step="1" value="0"></label><label>Startposition <i>x</i><sub>0</sub> / % von <i>L</i><output id="xo"></output><input id="x" type="range" min="0.5" max="99.5" step="0.5" value="2"></label><label>Startposition <i>y</i><sub>0</sub> / % von <i>d</i><output id="yo"></output><input id="y" type="range" min="-49.5" max="49.5" step="0.5" value="0"></label><button id="start">Start / Neustart</button><button id="pause">Pause</button><button id="reset">Zurücksetzen</button></section><section class="panel"><h2>Diagramm</h2><select id="plot" aria-label="Diagramm auswählen"><option value="0">Bahn 𝑦(x)</option><option value="1">Ort 𝑥(t), 𝑦(t)</option><option value="2">Geschwindigkeit 𝑣ₓ(t), 𝑣ᵧ(t)</option><option value="3">Beschleunigung 𝑎ᵧ(t)</option><option value="4">Kinetische Energie 𝐸ₖᵢₙ(t)</option></select><p><a href="querfeld.py" download>Python-Version herunterladen</a></p><p class="hint">PC empfohlen.</p></section></div><p class="hint"><i>U</i> = Potential unten − Potential oben. Klassisches Modell: homogenes Innenfeld, außerhalb feldfrei, keine Randfelder. Schirm bei <i>x</i> = 1,75 L. Animation in Zeitlupe.</p></main><script>
+// DPR-Grafik: Die ursprünglichen Modell-/Zeichenkoordinaten bleiben unverändert.
+// Die Pixeldichte ist eine Eigenschaft des Backing Store, nicht des Modells.
+const dprSurfaces=[...document.querySelectorAll("canvas")].map(cv=>{
+ const w=cv.width,h=cv.height;
+ cv.dataset.logicalWidth=w;cv.dataset.logicalHeight=h;
+ if(getComputedStyle(cv).aspectRatio.startsWith("auto"))cv.style.aspectRatio=w+" / "+h;
+ return {cv,w,h};
+});
+function dprResize(){
+ let changed=false;
+ for(const {cv,w,h} of dprSurfaces){
+  const r=cv.getBoundingClientRect(),s=getComputedStyle(cv);
+  if(!r.width||!r.height)continue;
+  const cw=r.width-parseFloat(s.borderLeftWidth)-parseFloat(s.borderRightWidth)-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);
+  const ch=r.height-parseFloat(s.borderTopWidth)-parseFloat(s.borderBottomWidth)-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom);
+  const factor=Math.min(3,Math.max(1,window.devicePixelRatio||1));
+  const bw=Math.max(1,Math.round(cw*factor)),bh=Math.max(1,Math.round(ch*factor));
+  if(cv.width!==bw||cv.height!==bh){
+   cv.width=bw;cv.height=bh;
+   cv.getContext("2d").setTransform(bw/w,0,0,bh/h,0,0);
+   changed=true;
+  }
+ }
+ return changed;
+}
+dprResize();
+function dprWatch(redraw){
+ const refresh=()=>{if(dprResize())redraw()};
+ const ro=new ResizeObserver(refresh);
+ dprSurfaces.forEach(({cv})=>ro.observe(cv));
+ window.addEventListener("resize",refresh);
+ let mq;
+ function watchRatio(){
+  if(mq)mq.removeEventListener("change",onRatio);
+  mq=matchMedia("(resolution: "+window.devicePixelRatio+"dppx)");
+  mq.addEventListener("change",onRatio);
+ }
+ function onRatio(){refresh();watchRatio()}
+ watchRatio();
+ refresh();
+}
+</script>
+<script>
 "use strict";
 
 /* Physikalische Typografie: Formelzeichen kursiv, Einheiten aufrecht. */
@@ -78,4 +121,7 @@ const physicsIds=["field","vx","vy","energy","info","note"];
 function updatePhysicsOutputs(){for(const id of physicsIds){let el=document.getElementById(id);if(!el)continue;let value=el.textContent;if(el.dataset.physicsValue===value&&el.querySelector("i,sub"))continue;el.dataset.physicsValue=value;physicsText(el,value)}}
 const physicsObserver=new MutationObserver(records=>{physicsObserver.disconnect();try{updatePhysicsOutputs()}finally{for(const id of physicsIds){let el=document.getElementById(id);if(el)physicsObserver.observe(el,{childList:true,characterData:true,subtree:true})}}});
 updatePhysicsOutputs();for(const id of physicsIds){let el=document.getElementById(id);if(el)physicsObserver.observe(el,{childList:true,characterData:true,subtree:true})}
+
+// Größenwechsel: nur neu zeichnen, weder Modell noch Zeit zurücksetzen.
+dprWatch(render);
 </script></body></html>

@@ -1,6 +1,49 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kräfte zwischen parallelen Leitern</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#203044;font:16px system-ui,sans-serif}main{max-width:1450px;margin:auto;padding:20px}a{color:#245d9b}h1{margin:16px 0 8px}h2{font-size:1.15rem;margin:0 0 14px}.plots{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel{background:white;border:1px solid #d5dce5;border-radius:8px;padding:18px;min-width:0}canvas{width:100%;height:auto;display:block}.controls{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:24px;margin-top:18px}label{display:block;margin:10px 0;line-height:1.45}input[type=range],select{width:100%;font:inherit}input{accent-color:#245d9b}output{float:right;font-weight:650}button,select{font:inherit;padding:9px;border:1px solid #aebdcd;border-radius:6px;background:white;color:#203044}button{cursor:pointer;margin-top:15px}.readout{font-weight:650;display:flex;flex-wrap:wrap;gap:12px 28px;margin:20px 0}.hint{font-size:.92rem;color:#536478;line-height:1.5}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.9rem}.formula{font-size:1.1rem;line-height:1.7}@media(max-width:850px){.plots,.controls{grid-template-columns:1fr}main{padding:10px}}
 </style></head><body><main><a href="../../index.html">← Magnetfeld</a> · <a href="https://kn-rbg.github.io/Physik_Simulationen/">Simulationsportal</a><h1>Kräfte zwischen parallelen stromdurchflossenen Leitern</h1><p>Kursstufe – Magnetfelder und gegenseitige Kräfte im Querschnitt</p><div class="readout"><span id="kind"></span><span id="force"></span><span id="per"></span></div><div class="plots"><section class="panel"><h2>Querschnitt senkrecht zu den Leitern</h2><canvas id="fieldCanvas" width="640" height="570" aria-label="Magnetische Feldlinien und Kräfte im Leiterquerschnitt"></canvas><div class="legend"><span style="color:#245d9b">— Resultierendes Feld</span><span style="color:#d18b32">— Einzelfeld 1</span><span style="color:#29956a">— Einzelfeld 2</span><span style="color:#c93636">→ Kraft</span></div></section><section class="panel"><h2>Quantitative Untersuchung</h2><canvas id="graph" width="640" height="570" aria-label="Kraftdiagramm mit aktuellem Arbeitspunkt"></canvas><div class="formula"><i>F</i> = <i>μ</i><sub>0</sub> · <i>I</i><sub>1</sub> · <i>I</i><sub>2</sub> · <i>l</i> / (2π · d)</div><p class="hint">Vorzeichenkonvention im Diagramm: positiv = Anziehung, negativ = Abstoßung. Der Kraftbetrag ist stets positiv oder null.</p></section></div><section class="panel controls"><div><h2>Darstellung</h2><label><input id="combined" type="checkbox" checked> Resultierendes Magnetfeld</label><label><input id="individual" type="checkbox"> Einzelfelder</label><label><input id="forces" type="checkbox" checked> Kraftpfeile</label><label><input id="foreign" type="checkbox" checked> Magnetfeld des jeweils anderen Leiters</label></div><div><h2>Parameter</h2><label><i>I</i><sub>1</sub> / A <output id="i1o"></output><input id="i1" type="range" min="-20" max="20" step=".5" value="10"></label><label><i>I</i><sub>2</sub> / A <output id="i2o"></output><input id="i2" type="range" min="-20" max="20" step=".5" value="10"></label><label>Abstand <i>d</i> / cm <output id="do"></output><input id="d" type="range" min="4" max="24" step=".5" value="12"></label><label>Leiterlänge <i>l</i> / m <output id="lo"></output><input id="l" type="range" min=".1" max="2" step=".1" value="1"></label></div><div><h2>Diagramm</h2><label><select id="plot"><option value="0">Kraft gegen 𝐼₁</option><option value="1">Kraft gegen 𝐼₂</option><option value="2" selected>Kraft gegen 𝑑</option><option value="3">Kraft gegen 𝑙</option></select></label><button id="reset">Zurücksetzen</button><p><a href="parallele_leiter.py" download>Python-Version herunterladen</a></p></div></section><p class="hint">⊙ / ⊗: technische Stromrichtung aus / in die Ebene. Pfeillängen qualitativ. Idealisierte lange parallele Leiter; Endeffekte werden vernachlässigt. Die Länge <i>l</i> ist der betrachtete Leiterabschnitt.</p></main><script>
+// DPR-Grafik: Die ursprünglichen Modell-/Zeichenkoordinaten bleiben unverändert.
+// Die Pixeldichte ist eine Eigenschaft des Backing Store, nicht des Modells.
+const dprSurfaces=[...document.querySelectorAll("canvas")].map(cv=>{
+ const w=cv.width,h=cv.height;
+ cv.dataset.logicalWidth=w;cv.dataset.logicalHeight=h;
+ if(getComputedStyle(cv).aspectRatio.startsWith("auto"))cv.style.aspectRatio=w+" / "+h;
+ return {cv,w,h};
+});
+function dprResize(){
+ let changed=false;
+ for(const {cv,w,h} of dprSurfaces){
+  const r=cv.getBoundingClientRect(),s=getComputedStyle(cv);
+  if(!r.width||!r.height)continue;
+  const cw=r.width-parseFloat(s.borderLeftWidth)-parseFloat(s.borderRightWidth)-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);
+  const ch=r.height-parseFloat(s.borderTopWidth)-parseFloat(s.borderBottomWidth)-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom);
+  const factor=Math.min(3,Math.max(1,window.devicePixelRatio||1));
+  const bw=Math.max(1,Math.round(cw*factor)),bh=Math.max(1,Math.round(ch*factor));
+  if(cv.width!==bw||cv.height!==bh){
+   cv.width=bw;cv.height=bh;
+   cv.getContext("2d").setTransform(bw/w,0,0,bh/h,0,0);
+   changed=true;
+  }
+ }
+ return changed;
+}
+dprResize();
+function dprWatch(redraw){
+ const refresh=()=>{if(dprResize())redraw()};
+ const ro=new ResizeObserver(refresh);
+ dprSurfaces.forEach(({cv})=>ro.observe(cv));
+ window.addEventListener("resize",refresh);
+ let mq;
+ function watchRatio(){
+  if(mq)mq.removeEventListener("change",onRatio);
+  mq=matchMedia("(resolution: "+window.devicePixelRatio+"dppx)");
+  mq.addEventListener("change",onRatio);
+ }
+ function onRatio(){refresh();watchRatio()}
+ watchRatio();
+ refresh();
+}
+</script>
+<script>
 "use strict";
 
 /* Physikalische Typografie: Formelzeichen kursiv, Einheiten aufrecht. */
@@ -52,4 +95,7 @@ const physicsIds=["forcePerLength","perLength"];
 function updatePhysicsOutputs(){for(const id of physicsIds){let el=document.getElementById(id);if(!el)continue;let value=el.textContent;if(el.dataset.physicsValue===value&&el.querySelector("i,sub"))continue;el.dataset.physicsValue=value;physicsText(el,value)}}
 const physicsObserver=new MutationObserver(records=>{physicsObserver.disconnect();try{updatePhysicsOutputs()}finally{for(const id of physicsIds){let el=document.getElementById(id);if(el)physicsObserver.observe(el,{childList:true,characterData:true,subtree:true})}}});
 updatePhysicsOutputs();for(const id of physicsIds){let el=document.getElementById(id);if(el)physicsObserver.observe(el,{childList:true,characterData:true,subtree:true})}
+
+// Größenwechsel: nur neu zeichnen, weder Modell noch Zeit zurücksetzen.
+dprWatch(render);
 </script></body></html>

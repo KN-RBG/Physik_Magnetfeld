@@ -11,6 +11,49 @@
 <section><div id="view"></div><div id="reading" aria-live="polite"></div><div class="wrap"><canvas id="field" width="760" height="760"></canvas><canvas id="probe" width="760" height="760" aria-label="Magnetfeld und beweglicher Kompass"></canvas></div><small>Blau: resultierendes Feld; Orange/Grün: Einzelfelder. Feldvektoren zeigen die Richtung.</small></section></div>
 <p><small>Modelle wie in Python: ideale Dipole außerhalb des Magnetkörpers, unendlich lange Leiter und Biot–Savart-Integration für Kreisströme. Feldlinien sind Konturen der magnetischen Flussfunktion. Punkt/Kreuz: technische Stromrichtung aus/in die Ebene. Elektronenbewegung entgegengesetzt. Erdmagnetfeld nicht berücksichtigt.</small></p></main>
 <script>
+// DPR-Grafik: Die ursprünglichen Modell-/Zeichenkoordinaten bleiben unverändert.
+// Die Pixeldichte ist eine Eigenschaft des Backing Store, nicht des Modells.
+const dprSurfaces=[...document.querySelectorAll("canvas")].map(cv=>{
+ const w=cv.width,h=cv.height;
+ cv.dataset.logicalWidth=w;cv.dataset.logicalHeight=h;
+ if(getComputedStyle(cv).aspectRatio.startsWith("auto"))cv.style.aspectRatio=w+" / "+h;
+ return {cv,w,h};
+});
+function dprResize(){
+ let changed=false;
+ for(const {cv,w,h} of dprSurfaces){
+  const r=cv.getBoundingClientRect(),s=getComputedStyle(cv);
+  if(!r.width||!r.height)continue;
+  const cw=r.width-parseFloat(s.borderLeftWidth)-parseFloat(s.borderRightWidth)-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);
+  const ch=r.height-parseFloat(s.borderTopWidth)-parseFloat(s.borderBottomWidth)-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom);
+  const factor=Math.min(3,Math.max(1,window.devicePixelRatio||1));
+  const bw=Math.max(1,Math.round(cw*factor)),bh=Math.max(1,Math.round(ch*factor));
+  if(cv.width!==bw||cv.height!==bh){
+   cv.width=bw;cv.height=bh;
+   cv.getContext("2d").setTransform(bw/w,0,0,bh/h,0,0);
+   changed=true;
+  }
+ }
+ return changed;
+}
+dprResize();
+function dprWatch(redraw){
+ const refresh=()=>{if(dprResize())redraw()};
+ const ro=new ResizeObserver(refresh);
+ dprSurfaces.forEach(({cv})=>ro.observe(cv));
+ window.addEventListener("resize",refresh);
+ let mq;
+ function watchRatio(){
+  if(mq)mq.removeEventListener("change",onRatio);
+  mq=matchMedia("(resolution: "+window.devicePixelRatio+"dppx)");
+  mq.addEventListener("change",onRatio);
+ }
+ function onRatio(){refresh();watchRatio()}
+ watchRatio();
+ refresh();
+}
+</script>
+<script>
 "use strict";
 
 /* Physikalische Typografie: Formelzeichen kursiv, Einheiten aufrecht. */
@@ -98,4 +141,7 @@ const physicsIds=["ilabel","reading"];
 function updatePhysicsOutputs(){for(const id of physicsIds){let el=document.getElementById(id);if(!el)continue;let value=el.textContent;if(el.dataset.physicsValue===value&&el.querySelector("i,sub"))continue;el.dataset.physicsValue=value;physicsText(el,value)}}
 const physicsObserver=new MutationObserver(records=>{physicsObserver.disconnect();try{updatePhysicsOutputs()}finally{for(const id of physicsIds){let el=document.getElementById(id);if(el)physicsObserver.observe(el,{childList:true,characterData:true,subtree:true})}}});
 updatePhysicsOutputs();for(const id of physicsIds){let el=document.getElementById(id);if(el)physicsObserver.observe(el,{childList:true,characterData:true,subtree:true})}
+
+// Größenwechsel: nur neu zeichnen, weder Modell noch Zeit zurücksetzen.
+dprWatch(draw);
 </script></body></html>

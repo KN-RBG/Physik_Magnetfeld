@@ -1,4 +1,47 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fadenstrahlrohr</title><style>*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#203044;font:16px system-ui,sans-serif}main{max-width:1450px;margin:auto;padding:20px}a{color:#245d9b}.top{display:grid;grid-template-columns:1fr 1fr;gap:16px}.right{display:grid;gap:16px;align-content:start}.panel{background:white;border:1px solid #d5dce5;border-radius:8px;padding:16px;min-width:0}h2{font-size:1.1rem;margin:0 0 12px}canvas{width:100%;height:auto;display:block}#tube{max-width:500px;margin:auto;touch-action:none}#coil{max-width:250px;margin:auto}label{display:block;margin:10px 0}output{float:right;font-weight:650}input[type=range],select{width:100%;font:inherit}input{accent-color:#245d9b}button,select{font:inherit;border:1px solid #aebdcd;border-radius:5px;padding:8px;background:white;color:#203044}button{cursor:pointer;margin:3px}button:disabled{opacity:.5;cursor:default}#record{background:#e2f1e7;border-color:#76a98a}.row{display:flex;flex-wrap:wrap;gap:8px}.hint{font-size:.9rem;color:#536478}.scroll{max-height:230px;overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:7px;text-align:right;border-bottom:1px solid #d5dce5}th{position:sticky;top:0;background:#e8eef4}tbody tr{cursor:pointer}tr.selected{background:#f8dfb0}#live p{margin:4px 0}.controls{display:grid;grid-template-columns:1fr 1fr;gap:15px}@media(max-width:850px){.top,.controls{grid-template-columns:1fr}}</style></head><body><main><a href="../../index.html">← Magnetfeld</a> · <a href="https://kn-rbg.github.io/Physik_Simulationen/">Simulationsportal</a><h1>Fadenstrahlrohr – spezifische Elektronenladung</h1><p>Kursstufe · Idealisiertes Helmholtzspulenpaar: <i>N</i> = 130 je Spule, <i>R</i> = 15 cm.</p><div class="top"><div class="right"><section class="panel"><h2>Fadenstrahlrohr</h2><p id="status" aria-live="polite"></p><canvas id="tube" width="500" height="500"></canvas><p class="hint">Gelben Messkreis an die grüne Bahn anpassen. Am gelben Punkt oder Kreis ziehen.</p><div id="live"></div></section><section class="panel"><h2>Messung</h2><label>1. Messmodus<select id="mode"><option value="0">Freie Messreihe</option><option value="1">Spulenstrom konstant</option><option value="2">Spannung konstant</option></select></label><p class="hint">Den konstanten Parameter vor der Wahl des Messmodus einstellen.</p><label>2. Beschleunigung <i>U</i><sub>B</sub> / V <output id="Uout"></output><input id="U" type="range" min="100" max="300" step="5" value="200"></label><label>Spulenstrom <i>I</i> / A <output id="Iout"></output><input id="I" type="range" min="-3" max="3" step=".05" value="2"></label><label>3. Messkreisradius <i>r</i><sub>m</sub> / cm <output id="rout"></output><input id="r" type="range" min=".5" max="8" step=".1" value="4"></label><button id="record">4. Messwert aufnehmen</button><button id="reset">Zurücksetzen</button><p id="notice" aria-live="polite" class="hint"></p></section></div><div class="right"><section class="panel"><div class="controls"><div><h2>Helmholtzspulenpaar</h2><canvas id="coil" width="320" height="215"></canvas></div><div><h2>Darstellung</h2><label><input id="grid" type="checkbox" checked> Messskala</label><label><input id="measure" type="checkbox" checked> Radiusmesskreis</label><label><input id="field" type="checkbox" checked> Magnetfeldsymbole</label><label><input id="solution" type="checkbox"> Sollwerte zeigen</label></div></div></section><section class="panel"><h2>Auswertung</h2><select id="diagram" aria-label="Diagramm"><option value="0">𝑈ʙ gegen 𝑟ₘ²</option><option value="1">|𝐼| gegen 1/𝑟ₘ</option><option value="2" selected>𝑈ʙ gegen (𝐵𝑟ₘ)²</option></select><canvas id="graph" width="520" height="310"></canvas><label><input id="fit" type="checkbox"> Ausgleichsgerade und Ergebnis anzeigen</label><p id="result" aria-live="polite"></p></section><section class="panel"><h2>Messwerttabelle</h2><p class="hint">Zeile anklicken, um sie auszuwählen.</p><div class="scroll"><table><thead><tr><th>Nr.</th><th><i>U</i><sub>B</sub> / V</th><th><i>I</i> / A</th><th><i>B</i> / mT</th><th><i>r</i><sub>m</sub> / cm</th></tr></thead><tbody id="rows"></tbody></table></div><p id="count"></p><div class="row"><button id="remove">Auswahl löschen</button><button id="clear">Messreihe löschen</button><button id="export">CSV speichern</button></div></section></div></div><p class="hint">Homogenes Magnetfeld, klassische Mechanik, idealisierte Geometrie. PC empfohlen. <a href="fadenstrahlrohr.py" download>Python-Version herunterladen</a></p></main><script>
+// DPR-Grafik: Die ursprünglichen Modell-/Zeichenkoordinaten bleiben unverändert.
+// Die Pixeldichte ist eine Eigenschaft des Backing Store, nicht des Modells.
+const dprSurfaces=[...document.querySelectorAll("canvas")].map(cv=>{
+ const w=cv.width,h=cv.height;
+ cv.dataset.logicalWidth=w;cv.dataset.logicalHeight=h;
+ if(getComputedStyle(cv).aspectRatio.startsWith("auto"))cv.style.aspectRatio=w+" / "+h;
+ return {cv,w,h};
+});
+function dprResize(){
+ let changed=false;
+ for(const {cv,w,h} of dprSurfaces){
+  const r=cv.getBoundingClientRect(),s=getComputedStyle(cv);
+  if(!r.width||!r.height)continue;
+  const cw=r.width-parseFloat(s.borderLeftWidth)-parseFloat(s.borderRightWidth)-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);
+  const ch=r.height-parseFloat(s.borderTopWidth)-parseFloat(s.borderBottomWidth)-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom);
+  const factor=Math.min(3,Math.max(1,window.devicePixelRatio||1));
+  const bw=Math.max(1,Math.round(cw*factor)),bh=Math.max(1,Math.round(ch*factor));
+  if(cv.width!==bw||cv.height!==bh){
+   cv.width=bw;cv.height=bh;
+   cv.getContext("2d").setTransform(bw/w,0,0,bh/h,0,0);
+   changed=true;
+  }
+ }
+ return changed;
+}
+dprResize();
+function dprWatch(redraw){
+ const refresh=()=>{if(dprResize())redraw()};
+ const ro=new ResizeObserver(refresh);
+ dprSurfaces.forEach(({cv})=>ro.observe(cv));
+ window.addEventListener("resize",refresh);
+ let mq;
+ function watchRatio(){
+  if(mq)mq.removeEventListener("change",onRatio);
+  mq=matchMedia("(resolution: "+window.devicePixelRatio+"dppx)");
+  mq.addEventListener("change",onRatio);
+ }
+ function onRatio(){refresh();watchRatio()}
+ watchRatio();
+ refresh();
+}
+</script>
+<script>
 const E=1.602176634e-19,M=9.1093837139e-31,N=130,R=.15,A=.09,Y=-.055,K=4*Math.PI*1e-7*Math.pow(4/5,1.5)*N/R;
 const field=I=>K*I,radius=(U,I)=>I?Math.sqrt(2*M*U/E)/Math.abs(field(I)):Infinity,charge=(U,I,r)=>I&&r>0?2*U/(field(I)*r)**2:null;
 function beam(U,I){let r=radius(U,I),points=[],closed=true;for(let i=0;i<=1800;i++){let t=i/1800,theta=t*Math.min(2*Math.PI,3*A/r),p=I?[r*Math.sin(theta),Y+Math.sign(I)*2*r*Math.sin(theta/2)**2]:[2*A*t,Y];if(Math.hypot(...p)>=A){let a=points.at(-1),d=p.map((v,j)=>v-a[j]),aa=d.reduce((s,v)=>s+v*v,0),b=2*a.reduce((s,v,j)=>s+v*d[j],0),c=a.reduce((s,v)=>s+v*v,0)-A*A,h=(-b+Math.sqrt(Math.max(0,b*b-4*aa*c)))/(2*aa);points.push(a.map((v,j)=>v+h*d[j]));closed=false;break}points.push(p)}if(closed&&I&&3*A/r<2*Math.PI){points=[];for(let i=0;i<=1800;i++){let theta=i/1800*2*Math.PI,p=[r*Math.sin(theta),Y+Math.sign(I)*2*r*Math.sin(theta/2)**2];if(Math.hypot(...p)>=A){closed=false;break}points.push(p)}}return {points,closed}}
@@ -24,4 +67,7 @@ $("remove").onclick=()=>{if(selected>=0){rows.splice(selected,1);selected=-1;tab
 $("export").onclick=()=>{let csv="\uFEFFNr.;U_B / V;I / A;B / T;r_m / m;e/m_e / (C/kg)\r\n"+rows.map((p,i)=>[i+1,p.U,p.I,p.B,p.r,charge(p.U,p.I,p.r)].map(v=>String(Number(v.toPrecision(10))).replace(".",",")).join(";")).join("\r\n"),u=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=u;a.download="fadenstrahlrohr_messreihe.csv";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
 let cv=$("tube");function coord(e){let b=cv.getBoundingClientRect();return [(500*(e.clientX-b.left)/b.width-250)/2400,(250-500*(e.clientY-b.top)/b.height)/2400]}cv.onpointerdown=e=>{let p=params(),[x,y]=coord(e);if(p.I&&$("measure").checked&&Math.abs(Math.hypot(x,y-Y-Math.sign(p.I)*p.r)-p.r)<.007){drag=true;cv.setPointerCapture(e.pointerId)}};cv.onpointermove=e=>{if(!drag)return;let [x,y]=coord(e),I=+$("I").value;y=(y-Y)*Math.sign(I);if(y>.0005){$("r").value=Math.max(.5,Math.min(8,Math.round((x*x+y*y)/(2*y)*1000)/10));draw()}};cv.onpointerup=cv.onpointercancel=()=>drag=false;
 console.info(tests()+" Modelltests bestanden");table();draw();
+
+// Größenwechsel: nur neu zeichnen, weder Modell noch Zeit zurücksetzen.
+dprWatch(draw);
 </script></body></html>

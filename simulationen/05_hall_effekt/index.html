@@ -1,6 +1,49 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hall-Effekt – Ladungstrennung und Hall-Spannung</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#203044;font:16px system-ui,sans-serif}main{max-width:1450px;margin:auto;padding:20px}a{color:#245d9b}h1{margin:16px 0 8px}h2{font-size:1.15rem;margin:0 0 14px}.top{display:grid;grid-template-columns:1.15fr 1fr;gap:18px}.bottom{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:18px;margin-top:18px}.panel{background:white;border:1px solid #d5dce5;border-radius:8px;padding:18px;min-width:0}canvas{width:100%;height:auto;display:block}label{display:block;margin:10px 0;line-height:1.45}input[type=range],select{width:100%;font:inherit}input{accent-color:#245d9b}output{float:right;font-weight:650}button,select{font:inherit;padding:9px;border:1px solid #aebdcd;border-radius:6px;background:white;color:#203044}button{cursor:pointer;margin-top:12px}.readout{font-weight:650;display:flex;flex-wrap:wrap;gap:12px 28px;margin:20px 0}.hint{font-size:.92rem;color:#536478;line-height:1.5}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.9rem}.formula{font-size:1.15rem;line-height:1.7}@media(max-width:850px){.top,.bottom{grid-template-columns:1fr}main{padding:10px}}
 </style></head><body><main><a href="../../index.html">← Magnetfeld</a> · <a href="https://kn-rbg.github.io/Physik_Simulationen/">Simulationsportal</a><h1>Hall-Effekt – Ladungstrennung und Hall-Spannung</h1><p>Kursstufe – Aufbau der Hall-Spannung bis zum Kräftegleichgewicht</p><div class="readout"><span id="now"></span><span id="eq"></span><span id="progress"></span></div><div class="top"><section class="panel"><h2>Hall-Plättchen (Draufsicht)</h2><canvas id="scene" width="760" height="460" aria-label="Ladungsträger, Hall-Spannung, Magnetfeld und Kräfte"></canvas><div class="legend"><span style="color:#235fa8">⊙ / ⊗ Magnetfeld <i>B</i></span><span style="color:#23834a">→ Strom <i>I</i> / elektrische Kraft</span><span style="color:#c93636">→ Lorentzkraft</span><span style="color:#78538d">→ Elektrisches Feld</span></div><p class="hint">Plättchenbreite: 10 mm. Teilchenzahl, Bewegung und Pfeile schematisch; beide Kraftpfeile haben denselben festen, nichtlinearen Maßstab.</p></section><section class="panel"><h2>Quantitative Untersuchung</h2><canvas id="graph" width="640" height="460" aria-label="Hall-Spannung als Funktion der gewählten Größe"></canvas><div class="formula"><i>U</i><sub>H</sub> = − <i>I</i> · <i>B</i> / (n · q · d)</div><p class="hint"><i>U</i><sub>H</sub> = Potential oben − Potential unten. Parameterdiagramme zeigen den Gleichgewichtswert.</p></section></div><div class="bottom"><section class="panel"><h2>Ladungsträger / Darstellung</h2><label>Teilchenart<select id="carrier"><option value="-1">Elektronen (−𝑒)</option><option value="1">Positive Ladungsträger (+𝑒)</option></select></label><label><input id="showB" type="checkbox" checked> Magnetfeld</label><label><input id="showF" type="checkbox" checked> Kraftvektoren</label><label><input id="showE" type="checkbox" checked> Elektrisches Feld</label><button id="pause">Pause</button> <button id="reset">Zurücksetzen</button></section><section class="panel"><h2>Versuchsparameter</h2><label><i>I</i> / mA <output id="io"></output><input id="i" type="range" min="-50" max="50" step="1" value="10"></label><label><i>B</i> / mT <output id="bo"></output><input id="b" type="range" min="-500" max="500" step="10" value="100"></label><label>Ladungsträgerdichte <i>n</i> / (10²² m⁻³) <output id="no"></output><input id="n" type="range" min=".5" max="10" step=".1" value="1"></label><label>Plättchendicke d / mm <output id="do"></output><input id="d" type="range" min=".1" max="2" step=".1" value="1"></label><p id="velocity"></p><p id="electric"></p></section><section class="panel"><h2>Diagramm</h2><select id="plot" aria-label="Diagramm auswählen"><option value="0">Zeitlicher Aufbau</option><option value="1">𝑈ₕ gegen 𝐼</option><option value="2">𝑈ₕ gegen 𝐵</option><option value="3">𝑈ₕ gegen 𝑛</option><option value="4">𝑈ₕ gegen 𝑑</option></select><p><a href="hall_effekt.py" download>Python-Version herunterladen</a></p><p class="hint">Normiertes Relaxationsmodell in Zeitlupe; keine reale Aufbauzeit. PC empfohlen.</p></section></div></main><script>
+// DPR-Grafik: Die ursprünglichen Modell-/Zeichenkoordinaten bleiben unverändert.
+// Die Pixeldichte ist eine Eigenschaft des Backing Store, nicht des Modells.
+const dprSurfaces=[...document.querySelectorAll("canvas")].map(cv=>{
+ const w=cv.width,h=cv.height;
+ cv.dataset.logicalWidth=w;cv.dataset.logicalHeight=h;
+ if(getComputedStyle(cv).aspectRatio.startsWith("auto"))cv.style.aspectRatio=w+" / "+h;
+ return {cv,w,h};
+});
+function dprResize(){
+ let changed=false;
+ for(const {cv,w,h} of dprSurfaces){
+  const r=cv.getBoundingClientRect(),s=getComputedStyle(cv);
+  if(!r.width||!r.height)continue;
+  const cw=r.width-parseFloat(s.borderLeftWidth)-parseFloat(s.borderRightWidth)-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);
+  const ch=r.height-parseFloat(s.borderTopWidth)-parseFloat(s.borderBottomWidth)-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom);
+  const factor=Math.min(3,Math.max(1,window.devicePixelRatio||1));
+  const bw=Math.max(1,Math.round(cw*factor)),bh=Math.max(1,Math.round(ch*factor));
+  if(cv.width!==bw||cv.height!==bh){
+   cv.width=bw;cv.height=bh;
+   cv.getContext("2d").setTransform(bw/w,0,0,bh/h,0,0);
+   changed=true;
+  }
+ }
+ return changed;
+}
+dprResize();
+function dprWatch(redraw){
+ const refresh=()=>{if(dprResize())redraw()};
+ const ro=new ResizeObserver(refresh);
+ dprSurfaces.forEach(({cv})=>ro.observe(cv));
+ window.addEventListener("resize",refresh);
+ let mq;
+ function watchRatio(){
+  if(mq)mq.removeEventListener("change",onRatio);
+  mq=matchMedia("(resolution: "+window.devicePixelRatio+"dppx)");
+  mq.addEventListener("change",onRatio);
+ }
+ function onRatio(){refresh();watchRatio()}
+ watchRatio();
+ refresh();
+}
+</script>
+<script>
 "use strict";
 
 /* Physikalische Typografie: Formelzeichen kursiv, Einheiten aufrecht. */
@@ -72,4 +115,7 @@ const physicsIds=[];
 function updatePhysicsOutputs(){for(const id of physicsIds){let el=document.getElementById(id);if(!el)continue;let value=el.textContent;if(el.dataset.physicsValue===value&&el.querySelector("i,sub"))continue;el.dataset.physicsValue=value;physicsText(el,value)}}
 const physicsObserver=new MutationObserver(records=>{physicsObserver.disconnect();try{updatePhysicsOutputs()}finally{for(const id of physicsIds){let el=document.getElementById(id);if(el)physicsObserver.observe(el,{childList:true,characterData:true,subtree:true})}}});
 updatePhysicsOutputs();for(const id of physicsIds){let el=document.getElementById(id);if(el)physicsObserver.observe(el,{childList:true,characterData:true,subtree:true})}
+
+// Größenwechsel: nur neu zeichnen, weder Modell noch Zeit zurücksetzen.
+dprWatch(render);
 </script></body></html>

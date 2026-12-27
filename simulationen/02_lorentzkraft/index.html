@@ -2,6 +2,49 @@
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#f4f6f9;color:#203044;font:16px system-ui,sans-serif}main{max-width:1250px;margin:auto;padding:20px}a{color:#245d9b}h1{margin:16px 0 5px}h2{font-size:1.15rem}nav{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0}button,select{font:inherit;border:1px solid #aebdcd;border-radius:6px;padding:10px;background:white;color:#203044}button{cursor:pointer}button[aria-pressed=true],.primary{background:#245d9b;color:white}.layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:18px;align-items:start}aside,section{background:white;border:1px solid #d5dce5;border-radius:8px;padding:16px}label{display:block;margin:10px 0}select,input[type=range]{width:100%;font:inherit}input{accent-color:#245d9b}fieldset{border:0;margin:18px 0;padding:0}legend{font-weight:bold}.directions{display:grid;grid-template-columns:1fr 1fr;gap:12px}output{float:right;font-weight:600}.plots{display:grid;grid-template-columns:1fr;gap:14px}.amount .plots{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}canvas{display:block;width:100%;height:auto}#vectors{touch-action:none;cursor:grab}#vectors:active{cursor:grabbing}.readout{font-size:1.15rem;font-weight:650;min-height:1.8em}.hint{color:#536478;font-size:.9rem;line-height:1.5}.legend{display:flex;gap:18px;flex-wrap:wrap;font-weight:650;margin:15px 0}.green{color:#23834a}.blue{color:#235fa8}.red{color:#c93636}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.feedback{min-height:2em;line-height:1.5}.formula{font-size:1.3rem;text-align:center;margin:15px 0}button:focus-visible,canvas:focus-visible{outline:3px solid #d68b24;outline-offset:3px}@media(max-width:850px){.layout,.amount .plots{grid-template-columns:1fr}main{padding:10px}}
 </style></head><body><main><a href="../../index.html">← Magnetfeld</a> · <a href="https://kn-rbg.github.io/Physik_Simulationen/">Simulationsportal</a><h1>Lorentzkraft und Dreifingerregel</h1><p>Kursstufe – Richtung und Betrag der magnetischen Kraft auf bewegte Ladungen</p><nav aria-label="Betriebsart"><button id="mode0" aria-pressed="true">Dreifingerregel</button><button id="mode1" aria-pressed="false">Übungsmodus</button><button id="mode2" aria-pressed="false">Betrag der Lorentzkraft</button></nav>
 <div class="layout"><aside><label><strong>Teilchenart</strong><select id="particle"><option value="-1">Elektron</option><option value="1">Proton</option><option value="2">Ion (+2𝑒)</option><option value="-2">Ion (−2𝑒)</option></select></label><div id="direction"><div class="directions"><fieldset id="vdir"><legend class="green">Richtung <i>v</i></legend></fieldset><fieldset id="bdir"><legend class="blue">Richtung <i>B</i></legend></fieldset></div><label><input id="show" type="checkbox" checked> Kraft anzeigen</label></div><div id="practice" hidden><fieldset id="answers"><legend>Richtung der Kraft</legend></fieldset><div class="actions"><button id="verify" class="primary">Prüfen</button><button id="new">Neue Aufgabe</button></div></div><div id="amountControls" hidden><label><i>v</i> / (10⁶ m/s)<output id="vo"></output><input id="speed" type="range" min="0" max="5" step=".1" value="2"></label><label><i>B</i> / mT<output id="bo"></output><input id="field" type="range" min="0" max="10" step=".1" value="3"></label><label>Winkel <i>α</i> / °<output id="ao"></output><input id="alpha" type="range" min="0" max="180" step="1" value="90"></label><label>Diagramm<select id="plotType"><option value="0">𝐹ₗ gegen 𝑣</option><option value="1">𝐹ₗ gegen 𝐵</option><option value="2" selected>𝐹ₗ gegen 𝛼</option></select></label></div><div class="actions"><button id="reset">Zurücksetzen</button><button id="cameraReset">Ansicht zurücksetzen</button></div><p><a href="lorentzkraft.py" download>Python-Version herunterladen</a></p><p class="hint">3D-Ansicht mit Maus oder Finger drehen, alternativ mit den Pfeiltasten. PC empfohlen.</p></aside><section id="display"><div id="status" class="readout" aria-live="polite"></div><div class="plots"><div><h2 id="vectorTitle">Räumliche Vektoransicht</h2><canvas id="vectors" width="640" height="510" tabindex="0" aria-label="Drehbare räumliche Vektoransicht"></canvas></div><div id="graphWrap" hidden><h2>Kraftdiagramm</h2><canvas id="graph" width="640" height="510" aria-label="Kraftdiagramm"></canvas></div></div><div class="legend"><span class="green">→ Geschwindigkeit <i>v</i></span><span class="blue">→ Flussdichte <i>B</i></span><span id="forceLegend" class="red">→ Lorentzkraft <i>F</i><sub>L</sub></span></div><div id="formula" class="formula" hidden><i>F</i><sub>L</sub> = |q| · v · <i>B</i> · sin α</div><div id="feedback" class="feedback" aria-live="polite"></div><div id="scaleNote" class="hint"></div></section></div></main><script>
+// DPR-Grafik: Die ursprünglichen Modell-/Zeichenkoordinaten bleiben unverändert.
+// Die Pixeldichte ist eine Eigenschaft des Backing Store, nicht des Modells.
+const dprSurfaces=[...document.querySelectorAll("canvas")].map(cv=>{
+ const w=cv.width,h=cv.height;
+ cv.dataset.logicalWidth=w;cv.dataset.logicalHeight=h;
+ if(getComputedStyle(cv).aspectRatio.startsWith("auto"))cv.style.aspectRatio=w+" / "+h;
+ return {cv,w,h};
+});
+function dprResize(){
+ let changed=false;
+ for(const {cv,w,h} of dprSurfaces){
+  const r=cv.getBoundingClientRect(),s=getComputedStyle(cv);
+  if(!r.width||!r.height)continue;
+  const cw=r.width-parseFloat(s.borderLeftWidth)-parseFloat(s.borderRightWidth)-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);
+  const ch=r.height-parseFloat(s.borderTopWidth)-parseFloat(s.borderBottomWidth)-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom);
+  const factor=Math.min(3,Math.max(1,window.devicePixelRatio||1));
+  const bw=Math.max(1,Math.round(cw*factor)),bh=Math.max(1,Math.round(ch*factor));
+  if(cv.width!==bw||cv.height!==bh){
+   cv.width=bw;cv.height=bh;
+   cv.getContext("2d").setTransform(bw/w,0,0,bh/h,0,0);
+   changed=true;
+  }
+ }
+ return changed;
+}
+dprResize();
+function dprWatch(redraw){
+ const refresh=()=>{if(dprResize())redraw()};
+ const ro=new ResizeObserver(refresh);
+ dprSurfaces.forEach(({cv})=>ro.observe(cv));
+ window.addEventListener("resize",refresh);
+ let mq;
+ function watchRatio(){
+  if(mq)mq.removeEventListener("change",onRatio);
+  mq=matchMedia("(resolution: "+window.devicePixelRatio+"dppx)");
+  mq.addEventListener("change",onRatio);
+ }
+ function onRatio(){refresh();watchRatio()}
+ watchRatio();
+ refresh();
+}
+</script>
+<script>
 "use strict";
 
 /* Physikalische Typografie: Formelzeichen kursiv, Einheiten aufrecht. */
@@ -72,4 +115,7 @@ const physicsIds=["status","viewTitle","vectorTitle"];
 function updatePhysicsOutputs(){for(const id of physicsIds){let el=document.getElementById(id);if(!el)continue;let value=el.textContent;if(el.dataset.physicsValue===value&&el.querySelector("i,sub"))continue;el.dataset.physicsValue=value;physicsText(el,value)}}
 const physicsObserver=new MutationObserver(records=>{physicsObserver.disconnect();try{updatePhysicsOutputs()}finally{for(const id of physicsIds){let el=document.getElementById(id);if(el)physicsObserver.observe(el,{childList:true,characterData:true,subtree:true})}}});
 updatePhysicsOutputs();for(const id of physicsIds){let el=document.getElementById(id);if(el)physicsObserver.observe(el,{childList:true,characterData:true,subtree:true})}
+
+// Größenwechsel: nur neu zeichnen, weder Modell noch Zeit zurücksetzen.
+dprWatch(render);
 </script></body></html>

@@ -1,4 +1,47 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Massenspektrometer</title><style>*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#203044;font:15px system-ui,sans-serif}main{max-width:1550px;margin:auto;padding:20px}a{color:#245d9b}.top{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}.bottom{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:14px;margin-top:14px}.panel{background:white;border:1px solid #d5dce5;border-radius:8px;padding:14px;min-width:0}h2{font-size:1.05rem;margin:0 0 12px}canvas{width:100%;height:auto;display:block}label{display:block;margin:10px 0}output{float:right;font-weight:650}input[type=range],select{width:100%;font:inherit}input{accent-color:#245d9b}button,select{font:inherit;border:1px solid #aebdcd;border-radius:5px;padding:8px;background:white;color:#203044}button{cursor:pointer;margin:3px}button:disabled{opacity:.5;cursor:default}.hint{font-size:.9rem;color:#536478}table{border-collapse:collapse;width:100%}td,th{padding:5px;text-align:right;border-bottom:1px solid #d5dce5}@media(max-width:1000px){.top,.bottom{grid-template-columns:1fr}}</style></head><body><main><a href="../../index.html">← Magnetfeld</a> · <a href="https://kn-rbg.github.io/Physik_Simulationen/">Simulationsportal</a><h1>Massenspektrometer – Geschwindigkeitsselektion und Isotopentrennung</h1><p><strong id="status"></strong> · <i>v</i><sub>selektiert</sub> = <span id="target"></span></p><div class="top"><section class="panel"><h2>Ionenquelle und Ablenkmagnet</h2><canvas id="scene" width="490" height="560"></canvas></section><section class="panel"><h2>Wien-Filter – vergrößerte Ansicht</h2><canvas id="zoom" width="520" height="260"></canvas><div id="results"></div><p class="hint">Rotes Kreuz: Ion nicht durchgelassen. Im Gemisch liegen die Eintrittsgeschwindigkeiten bei 50–150 % der durch die Beschleunigungsspannung bestimmten Geschwindigkeit.</p></section><section class="panel"><h2 id="specTitle">Detektorsignale</h2><canvas id="spec" width="520" height="255"></canvas><p class="hint" id="outside"></p><h2>Messwerte</h2><div id="read"></div><p class="hint">Massenbestimmung mit idealer Selektionsgeschwindigkeit und Halbkreisnäherung. Bei schrägem Austritt ist das Ergebnis näherungsweise. Signalhöhen sind schematisch.</p></section></div><div class="bottom"><section class="panel"><h2>Probe und Ladung</h2><label>Probe<select id="group"><option value="0">Neon</option><option value="1">Magnesium</option><option value="2">Chlor</option><option value="3">Unbekannte Probe</option></select></label><label>Ladung<select id="charge"><option value="1">Einfach positiv</option><option value="2">Zweifach positiv</option></select></label><button id="reset">Zurücksetzen</button><a href="massenspektrometer.py" download>Python herunterladen</a></section><section class="panel"><h2>Parameter</h2><label>Wien-Filter <i>E</i><sub><i>y</i></sub> / (V/m)<output id="Eout"></output><input id="E" type="range" min="200" max="2000" step="25" value="1000"></label><label>Wien-Filter <i>B</i><sub>F</sub> / mT<output id="Fout"></output><input id="F" type="range" min="5" max="25" step="0.5" value="10"></label><label>Ablenkmagnet <i>B</i><sub>A</sub> / mT<output id="Bout"></output><input id="B" type="range" min="100" max="500" step="5" value="200"></label><label>Beschleunigung <i>U</i><sub>B</sub> / V<output id="Uout"></output><input id="U" type="range" min="100" max="5000" step="25" value="1000"></label><label>Messabstand <i>d</i><sub>m</sub> / cm<output id="dmout"></output><input id="dm" type="range" min="1" max="65" step="0.1" value="21"></label><button id="match">Spannung für erstes Isotop</button></section><section class="panel"><h2>Betriebsart</h2><select id="mode"><option value="0">Feste Beschleunigungsspannung</option><option value="1">Gemisch mit Geschwindigkeitsstreuung</option></select><h2 style="margin-top:16px">Darstellung</h2><label><input id="reveal" type="checkbox" checked> Massenzahlen einblenden</label><label><input id="field" type="checkbox" checked> Magnetfeldsymbole</label><label><input id="measure" type="checkbox" checked> Messlinie</label><label><input id="auto" type="checkbox" checked> Detektor: Auto-Zoom</label></section></div><section class="panel" style="margin-top:14px"><h2>Messwertaufnahme</h2><button id="capture">Messwert aufnehmen</button><button id="save">CSV speichern</button><span id="note" class="hint"></span><table><thead><tr><th>Nr.</th><th><i>d</i><sub>m</sub> / cm</th><th><i>m</i><sub>m</sub> / kg</th><th><i>m</i><sub>m</sub> / u</th></tr></thead><tbody id="table"></tbody></table></section><p class="hint">Messlinie durch Mausklick auf Detektor oder Spektrum verschieben. Homogene Felder, Isotopenmassen näherungsweise ganzzahlig; PC empfohlen.</p></main><script>
+// DPR-Grafik: Die ursprünglichen Modell-/Zeichenkoordinaten bleiben unverändert.
+// Die Pixeldichte ist eine Eigenschaft des Backing Store, nicht des Modells.
+const dprSurfaces=[...document.querySelectorAll("canvas")].map(cv=>{
+ const w=cv.width,h=cv.height;
+ cv.dataset.logicalWidth=w;cv.dataset.logicalHeight=h;
+ if(getComputedStyle(cv).aspectRatio.startsWith("auto"))cv.style.aspectRatio=w+" / "+h;
+ return {cv,w,h};
+});
+function dprResize(){
+ let changed=false;
+ for(const {cv,w,h} of dprSurfaces){
+  const r=cv.getBoundingClientRect(),s=getComputedStyle(cv);
+  if(!r.width||!r.height)continue;
+  const cw=r.width-parseFloat(s.borderLeftWidth)-parseFloat(s.borderRightWidth)-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);
+  const ch=r.height-parseFloat(s.borderTopWidth)-parseFloat(s.borderBottomWidth)-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom);
+  const factor=Math.min(3,Math.max(1,window.devicePixelRatio||1));
+  const bw=Math.max(1,Math.round(cw*factor)),bh=Math.max(1,Math.round(ch*factor));
+  if(cv.width!==bw||cv.height!==bh){
+   cv.width=bw;cv.height=bh;
+   cv.getContext("2d").setTransform(bw/w,0,0,bh/h,0,0);
+   changed=true;
+  }
+ }
+ return changed;
+}
+dprResize();
+function dprWatch(redraw){
+ const refresh=()=>{if(dprResize())redraw()};
+ const ro=new ResizeObserver(refresh);
+ dprSurfaces.forEach(({cv})=>ro.observe(cv));
+ window.addEventListener("resize",refresh);
+ let mq;
+ function watchRatio(){
+  if(mq)mq.removeEventListener("change",onRatio);
+  mq=matchMedia("(resolution: "+window.devicePixelRatio+"dppx)");
+  mq.addEventListener("change",onRatio);
+ }
+ function onRatio(){refresh();watchRatio()}
+ watchRatio();
+ refresh();
+}
+</script>
+<script>
 const Q=1.602176634e-19,AMU=1.66053906660e-27,groups=[[20,21,22],[24,25,26],[35,37],[28,29,30]],colors=["#268953","#8853ad","#ce8030"],L=.1,G=.04,AP=.0015;
 const acceleration=(U,m,q)=>Math.sqrt(2*Math.abs(q)*U/m),radius=(m,q,v,B)=>B?m*v/(Math.abs(q*B)):Infinity,mass=(d,q,v,B)=>Math.abs(q*B)*d/(2*v),voltage=(m,q,v)=>m*v*v/(2*Math.abs(q));
 function crossed(t,q,m,E,B,v){let w=q*B/m,p=w*t,a=q*(E-v*B)/m,sinc=x=>Math.abs(x)<1e-5?1-x*x/6:Math.sin(x)/x,h=Math.abs(p)<.001?1-p*p/20:6*(p-Math.sin(p))/p**3;return {p:[v*t+a*w*t**3*h/6,a*t*t/2*sinc(p/2)**2],u:[v+a*w*t*t/2*sinc(p/2)**2,a*t*sinc(p)]}}
@@ -38,4 +81,7 @@ $("match").onclick=()=>{let u=voltage(state.masses[0]*AMU,state.q,state.v);if(u>
 $("capture").onclick=()=>{if(!state.hits.length)return;let {E,F,B,U,q,v}=state,d=+$("dm").value/100,m=mass(d,q,v,B);rows.push([E,F,B,U,q,v,d,m,m/AMU]);$("table").innerHTML=rows.map((r,i)=>"<tr><td>"+(i+1)+"</td><td>"+de(r[6]*100,1)+"</td><td>"+sci(r[7])+"</td><td>"+de(r[8],2)+"</td></tr>").join("");draw();$("note").textContent="Messwert aufgenommen."};
 $("save").onclick=()=>{if(!rows.length){$("note").textContent="Noch keine Messwerte.";return}let csv="\ufeffE / (V/m);B_F / T;B_A / T;U_B / V;q / C;v / (m/s);d_m / m;m / kg;m / u\n"+rows.map(r=>r.map(x=>String(x).replace(".",",")).join(";")).join("\n"),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="massenspektrometer.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 $("reset").onclick=()=>{for(let [id,v] of Object.entries({E:1000,F:10,B:200,U:1000,dm:21,group:0,charge:1,mode:0}))$(id).value=v;for(let id of ["reveal","field","measure","auto"])$(id).checked=true;exact=null;rows=[];$("table").innerHTML="";$("note").textContent="";change()};change();
+
+// Größenwechsel: nur neu zeichnen, weder Modell noch Zeit zurücksetzen.
+dprWatch(draw);
 </script></body></html>

@@ -1,4 +1,47 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Experimentierbaukasten – Teilchen in Feldern</title><style>*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#203044;font:15px system-ui,sans-serif}main{max-width:1450px;margin:auto;padding:20px}a{color:#245d9b}.top{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}.bottom{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:16px}.panel{background:white;border:1px solid #d5dce5;border-radius:8px;padding:14px;min-width:0}h2{font-size:1.05rem;margin:0 0 12px}canvas{width:100%;height:auto;display:block}#scene{touch-action:none;cursor:crosshair}label{display:block;margin:10px 0}output{float:right;font-weight:650}input[type=range],select{width:100%;font:inherit}input{accent-color:#245d9b}button,select,input[type=number]{font:inherit;border:1px solid #aebdcd;border-radius:5px;padding:8px;background:white;color:#203044}button{cursor:pointer;margin:3px}button:disabled{opacity:.5;cursor:default}.hint{font-size:.9rem;color:#536478}.buttons{display:flex;flex-wrap:wrap;gap:6px}dialog{border:1px solid #aebdcd;border-radius:8px;padding:22px;max-width:95vw;color:#203044}dialog::backdrop{background:#0005}[hidden]{display:none!important}@media(max-width:900px){.top,.bottom{grid-template-columns:1fr}}</style></head><body><main><a href="../../index.html">← Magnetfeld</a> · <a href="https://kn-rbg.github.io/Physik_Simulationen/">Simulationsportal</a><h1>Experimentierbaukasten – Teilchen in elektrischen und magnetischen Feldern</h1><p id="status" aria-live="polite"></p><div class="top"><section class="panel"><div class="buttons"><button id="new">Neues Feld</button><button id="edit">Feld bearbeiten</button><button id="delete">Feld löschen</button></div><canvas id="scene" width="660" height="640"></canvas><label>Mausmodus<select id="mouse"><option value="move">Feld verschieben</option><option value="start">Startpunkt setzen</option></select></label><p class="hint" id="note" aria-live="polite"></p></section><section class="panel"><h2>Auswertung</h2><label>Diagramm<select id="mode"><option value="v">Geschwindigkeit</option><option value="a">Beschleunigung</option><option value="K">Kinetische Energie</option></select></label><canvas id="graph" width="560" height="270"></canvas><div id="read"></div><p class="hint">Grün: Geschwindigkeit · Violett: elektrische Kraft · Blau: Lorentzkraft · Rot: resultierende Kraft. Kraftpfeile gemeinsam skaliert, Geschwindigkeit separat.</p><div class="buttons"><button id="compute">Berechnen / Start</button><button id="play">Start</button><button id="restart">Neu starten</button></div><label>Wiedergabedauer <output id="speedout"></output><input id="speed" type="range" min="2" max="60" step="1" value="15"></label><label><input id="full" type="checkbox" checked> Gesamte Bahn</label><label><input id="forces" type="checkbox" checked> Kraftvektoren</label><label><input id="symbols" type="checkbox" checked> Feldsymbole</label></section></div><div class="bottom"><section class="panel"><h2>Versuchsanordnung</h2><select id="preset"><option>Wien-Filter</option><option>Elektrisches Querfeld</option><option>Magnetische Ablenkung</option><option>Zwei Feldbereiche</option><option>Freier Versuch</option></select><label>Teilchenart<select id="particle"><option>Elektron</option><option>Proton</option><option>Alpha-Teilchen</option><option>Benutzerdefiniert</option></select></label><div class="buttons"><button id="save">Speichern</button><button id="load">Laden</button><input id="file" type="file" accept=".json,application/json" hidden></div><a href="experimentierbaukasten.py" download>Python herunterladen</a></section><section class="panel"><h2>Startbedingungen</h2><label><i>x</i><sub>0</sub> / cm<output id="so0"></output><input id="s0" type="range" min="-23" max="23" step="0.5"></label><label><i>y</i><sub>0</sub> / cm<output id="so1"></output><input id="s1" type="range" min="-23" max="23" step="0.5"></label><label><i>v</i><sub>0</sub> / (10⁵ m/s)<output id="so2"></output><input id="s2" type="range" min="0.1" max="50" step="0.1"></label><label><i>α</i> / °<output id="so3"></output><input id="s3" type="range" min="-180" max="180" step="5"></label><label><i>t</i><sub>max</sub> / µs<output id="so4"></output><input id="s4" type="range" min="0.05" max="10" step="0.05"></label><label><i>q</i> / <i>e</i><output id="so5"></output><input id="s5" type="range" min="-3" max="3" step="0.1"></label><label><i>m</i> / <i>m</i><sub>e</sub><output id="so6"></output><input id="s6" type="range" min="1" max="10000" step="1"></label></section><section class="panel"><h2>Feldparameter</h2><select id="regions"></select><label><i>x</i> / cm<output id="ro0"></output><input id="r0" type="range" min="-23" max="23" step="0.01"></label><label><i>y</i> / cm<output id="ro1"></output><input id="r1" type="range" min="-23" max="23" step="0.01"></label><label>Breite / cm<output id="ro2"></output><input id="r2" type="range" min="2" max="48" step="0.01"></label><label>Höhe / cm<output id="ro3"></output><input id="r3" type="range" min="2" max="48" step="0.01"></label><label><i>E</i><sub><i>x</i></sub> / (V/m)<output id="ro4"></output><input id="r4" type="range" min="-5000" max="5000" step="1"></label><label><i>E</i><sub><i>y</i></sub> / (V/m)<output id="ro5"></output><input id="r5" type="range" min="-5000" max="5000" step="1"></label><label><i>B</i><sub><i>z</i></sub> / mT<output id="ro6"></output><input id="r6" type="range" min="-100" max="100" step="0.001"></label></section></div><p class="hint">Klassisches 2D-Modell mit Boris-Integrator, ideal scharfe Feldgrenzen. Maximal drei Feldbereiche; numerische Schrittgrenze 180 000. PC empfohlen.</p></main><dialog id="dialog"><form id="fieldForm"><h2 id="dialogTitle">Neues Feld</h2><label>Feldart<select id="kind"><option value="E">Elektrisches Feld</option><option value="B">Magnetfeld</option><option value="E + B">Beide Felder</option></select></label><div id="electric"><label><i>E</i> / (V/m) <input id="strength" type="number" min="0.001" max="5000" step="any"></label><label>Richtung <i>α</i> / ° <input id="angle" type="number" step="any"></label><p class="hint">0° → · 90° ↑ · 180° ← · −90° ↓</p></div><div id="magnetic"><label><i>B</i> / mT <input id="mag" type="number" min="0.001" max="100" step="any"></label><label>Richtung<select id="dir"><option value="1">⊙ Aus der Zeichenebene</option><option value="-1">⊗ In die Zeichenebene</option></select></label></div><div class="buttons"><button id="confirm" type="submit">Feld zeichnen</button><button id="abort" type="button">Abbrechen</button></div></form></dialog><script>
+// DPR-Grafik: Die ursprünglichen Modell-/Zeichenkoordinaten bleiben unverändert.
+// Die Pixeldichte ist eine Eigenschaft des Backing Store, nicht des Modells.
+const dprSurfaces=[...document.querySelectorAll("canvas")].map(cv=>{
+ const w=cv.width,h=cv.height;
+ cv.dataset.logicalWidth=w;cv.dataset.logicalHeight=h;
+ if(getComputedStyle(cv).aspectRatio.startsWith("auto"))cv.style.aspectRatio=w+" / "+h;
+ return {cv,w,h};
+});
+function dprResize(){
+ let changed=false;
+ for(const {cv,w,h} of dprSurfaces){
+  const r=cv.getBoundingClientRect(),s=getComputedStyle(cv);
+  if(!r.width||!r.height)continue;
+  const cw=r.width-parseFloat(s.borderLeftWidth)-parseFloat(s.borderRightWidth)-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);
+  const ch=r.height-parseFloat(s.borderTopWidth)-parseFloat(s.borderBottomWidth)-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom);
+  const factor=Math.min(3,Math.max(1,window.devicePixelRatio||1));
+  const bw=Math.max(1,Math.round(cw*factor)),bh=Math.max(1,Math.round(ch*factor));
+  if(cv.width!==bw||cv.height!==bh){
+   cv.width=bw;cv.height=bh;
+   cv.getContext("2d").setTransform(bw/w,0,0,bh/h,0,0);
+   changed=true;
+  }
+ }
+ return changed;
+}
+dprResize();
+function dprWatch(redraw){
+ const refresh=()=>{if(dprResize())redraw()};
+ const ro=new ResizeObserver(refresh);
+ dprSurfaces.forEach(({cv})=>ro.observe(cv));
+ window.addEventListener("resize",refresh);
+ let mq;
+ function watchRatio(){
+  if(mq)mq.removeEventListener("change",onRatio);
+  mq=matchMedia("(resolution: "+window.devicePixelRatio+"dppx)");
+  mq.addEventListener("change",onRatio);
+ }
+ function onRatio(){refresh();watchRatio()}
+ watchRatio();
+ refresh();
+}
+</script>
+<script>
 const QE=1.602176634e-19,ME=9.1093837139e-31,MP=1.67262192369e-27,particles={"Elektron":[-QE,ME],"Proton":[QE,MP],"Alpha-Teilchen":[2*QE,6.6446573357e-27]},LIMIT=.24;
 const region=(x=0,y=0,width=.16,height=.16,Ex=0,Ey=0,B=0,active=true)=>({x,y,width,height,Ex,Ey,B,active});
 const norm=v=>Math.hypot(...v),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -61,4 +104,7 @@ for(let id of ["full","forces","symbols","mode"])$(id).onchange=draw;$("mouse").
 $("save").onclick=()=>{let url=URL.createObjectURL(new Blob([JSON.stringify({regions:rr,particle,start},null,2)],{type:"application/json"})),a=document.createElement("a");a.href=url;a.download="teilchen-versuch.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};$("load").onclick=()=>$("file").click();$("file").onchange=async()=>{try{let f=$("file").files[0];if(!f)return;let o=JSON.parse(await f.text());if(!validFile(o))throw Error("Ungültige Versuchsdatei");rr=o.regions;particle=o.particle;start=o.start;selected=0;pending=drag=preview=null;syncStart();syncRegion();mark();note("Versuch geladen.");}catch(e){note("Laden fehlgeschlagen: "+e.message)}finally{$("file").value=""}};
 $("speed").oninput=()=>$("speedout").textContent=de(+$("speed").value,1)+" s";function tick(now){if(last===null)last=now;if(running&&!dirty&&now-last>=45){progress=Math.min(1,progress+Math.min(now-last,100)/(1000*(+$("speed").value)));last=now;if(progress>=1){running=false;$("play").textContent="Start"}draw()}else if(!running)last=now;requestAnimationFrame(tick)}
 preset("Wien-Filter");$("speed").oninput();requestAnimationFrame(tick);
+
+// Größenwechsel: nur neu zeichnen, weder Modell noch Zeit zurücksetzen.
+dprWatch(draw);
 </script></body></html>

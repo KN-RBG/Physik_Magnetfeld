@@ -1,4 +1,47 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Magnetische Flasche</title><style>*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#203044;font:16px system-ui,sans-serif}main{max-width:1450px;margin:auto;padding:20px}a{color:#245d9b}.top,.bottom{display:grid;grid-template-columns:1fr 1fr;gap:16px}.bottom{grid-template-columns:1fr 1.5fr 1fr;margin-top:16px}.panel{background:white;border:1px solid #d5dce5;border-radius:8px;padding:16px;min-width:0}h2{font-size:1.1rem;margin:0 0 12px}canvas{width:100%;height:auto;display:block}#space{touch-action:none}label{display:block;margin:10px 0}output{float:right;font-weight:650}input[type=range],select{width:100%;font:inherit}input{accent-color:#245d9b}button,select{font:inherit;border:1px solid #aebdcd;border-radius:5px;padding:8px;background:white;color:#203044}button{cursor:pointer;margin:3px}.quick{display:flex;gap:5px}.quick button{flex:1}.read{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hint{font-size:.9rem;color:#536478}@media(max-width:850px){.top,.bottom{grid-template-columns:1fr}}</style></head><body><main><a href="../../index.html">← Magnetfeld</a> · <a href="https://kn-rbg.github.io/Physik_Simulationen/">Simulationsportal</a><h1>Magnetische Flasche</h1><p>Kursstufe – magnetischer Teilcheneinschluss</p><p><strong id="kind"></strong> · <i>α</i><sub>krit</sub> = <span id="crit"></span></p><div class="top"><section class="panel"><h2>Räumliche Teilchenbahn</h2><canvas id="space" width="650" height="470"></canvas><p class="hint">Mit Maus oder Finger drehen. Blau: Feldlinien (schematisch); Grün: Teilchenbahn.</p><div class="read" id="read"></div></section><section class="panel"><h2>Seitenprojektion</h2><canvas id="side" width="600" height="240"></canvas><h2>Auswertung</h2><canvas id="graph" width="600" height="240"></canvas><p class="hint" id="graphlegend"></p></section></div><div class="bottom"><section class="panel"><h2>Teilchenart</h2><select id="particle"><option value="0">Elektron</option><option value="1">Proton</option><option value="2">Alpha-Teilchen</option></select><p><button id="play">Pause</button><button id="restart">Neu starten</button><button id="reset">Zurücksetzen</button><button id="camera">Ansicht zurücksetzen</button></p><a href="magnetische_flasche.py" download>Python-Version herunterladen</a></section><section class="panel"><h2>Parameter</h2><label><i>B</i><sub>min</sub> / mT <output id="Bout"></output><input id="B" type="range" min="1" max="30" step="1" value="10"></label><label><i>B</i><sub>max</sub>/<i>B</i><sub>min</sub> <output id="Rout"></output><input id="R" type="range" min="1.5" max="8" step=".5" value="4"></label><label><i>v</i> / (km/s) <output id="vout"></output><input id="v" type="range" min="100" max="3000" step="50" value="1000"></label><label><i>α</i> / ° <output id="aout"></output><input id="a" type="range" min="0" max="90" step="1" value="60"></label><div class="quick"><button data-angle="0">0°</button><button data-angle="critical">Kritischer Winkel</button><button data-angle="90">90°</button></div></section><section class="panel"><h2>Darstellung</h2><label><input id="lines" type="checkbox" checked> Magnetfeldlinien</label><label><input id="full" type="checkbox" checked> Gesamte Bahn</label><label><input id="guiding" type="checkbox" checked> Führungszentrum</label><label><input id="energy" type="checkbox"> Energieanteile statt Feldprofil</label></section></div><p id="warning" class="hint"></p><p class="hint">Adiabatisches Führungszentrenmodell mit parabolischem axialem Feldprofil; rekonstruierte Gyrobahn, keine exakte Lorentzbahn. PC empfohlen.</p></main><script>
+// DPR-Grafik: Die ursprünglichen Modell-/Zeichenkoordinaten bleiben unverändert.
+// Die Pixeldichte ist eine Eigenschaft des Backing Store, nicht des Modells.
+const dprSurfaces=[...document.querySelectorAll("canvas")].map(cv=>{
+ const w=cv.width,h=cv.height;
+ cv.dataset.logicalWidth=w;cv.dataset.logicalHeight=h;
+ if(getComputedStyle(cv).aspectRatio.startsWith("auto"))cv.style.aspectRatio=w+" / "+h;
+ return {cv,w,h};
+});
+function dprResize(){
+ let changed=false;
+ for(const {cv,w,h} of dprSurfaces){
+  const r=cv.getBoundingClientRect(),s=getComputedStyle(cv);
+  if(!r.width||!r.height)continue;
+  const cw=r.width-parseFloat(s.borderLeftWidth)-parseFloat(s.borderRightWidth)-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);
+  const ch=r.height-parseFloat(s.borderTopWidth)-parseFloat(s.borderBottomWidth)-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom);
+  const factor=Math.min(3,Math.max(1,window.devicePixelRatio||1));
+  const bw=Math.max(1,Math.round(cw*factor)),bh=Math.max(1,Math.round(ch*factor));
+  if(cv.width!==bw||cv.height!==bh){
+   cv.width=bw;cv.height=bh;
+   cv.getContext("2d").setTransform(bw/w,0,0,bh/h,0,0);
+   changed=true;
+  }
+ }
+ return changed;
+}
+dprResize();
+function dprWatch(redraw){
+ const refresh=()=>{if(dprResize())redraw()};
+ const ro=new ResizeObserver(refresh);
+ dprSurfaces.forEach(({cv})=>ro.observe(cv));
+ window.addEventListener("resize",refresh);
+ let mq;
+ function watchRatio(){
+  if(mq)mq.removeEventListener("change",onRatio);
+  mq=matchMedia("(resolution: "+window.devicePixelRatio+"dppx)");
+  mq.addEventListener("change",onRatio);
+ }
+ function onRatio(){refresh();watchRatio()}
+ watchRatio();
+ refresh();
+}
+</script>
+<script>
 const E=1.602176634e-19,L=.15,particles=[[-E,9.1093837139e-31],[E,1.67262192369e-27],[2*E,6.6446573357e-27]];
 const critical=R=>Math.asin(1/Math.sqrt(R))*180/Math.PI;
 function solution(q,m,B0,v,a,R){let vp=v*Math.sin(a*Math.PI/180),vz=v*Math.cos(a*Math.PI/180);if(Math.abs(vp)<1e-12*v)vp=0;if(Math.abs(vz)<1e-12*v)vz=0;let om=vp*Math.sqrt(R-1)/L,zm=om?Math.abs(vz)/om:Infinity,trapped=om>0&&zm<L*(1-1e-10),duration=trapped?2*Math.PI/om:om?Math.asin(Math.min(1,L/zm))/om:L/v;
@@ -15,7 +58,7 @@ function label(c,s,x,y,color="#304052",align="center"){c.fillStyle=color;c.font=
 function dot(c,p,color,r=4){c.fillStyle=color;c.beginPath();c.arc(...p,r,0,Math.PI*2);c.fill()}
 function sampled(a,end=a.length-1,max=12000){let step=Math.max(1,Math.ceil((end+1)/max)),out=[];for(let i=0;i<=end;i+=step)out.push(a[i]);if(end%step)out.push(a[end]);return out}
 function draw(){let {B0,R,v}=p,k=Math.floor(progress*(d.data.length-1)),s=d.data[k],extent=Math.max(L,d.data[0].rho*1.25),zz=Array.from({length:121},(_,i)=>-L+2*L*i/120),rad=(base,z)=>base/Math.sqrt(1+(R-1)*(z/L)**2),all=sampled(d.data),past=sampled(d.data,k);
-for(let id of ["space","side"]){let cv=$(id),c=cv.getContext("2d"),W=cv.width,H=cv.height;c.clearRect(0,0,W,H);let scale=Math.min((W-100)/(2*Math.max(L,extent)),(H-65)/(2*extent)),P=id==="space"?(([x,y,z])=>{let u=x*Math.cos(yaw)-y*Math.sin(yaw),w=x*Math.sin(yaw)+y*Math.cos(yaw);return [W/2+scale*(z*Math.cos(pitch)+w*Math.sin(pitch)),H/2-scale*u]}):(([x,y,z])=>[W/2+z*scale,H/2-x*scale]);
+for(let id of ["space","side"]){let cv=$(id),c=cv.getContext("2d"),W=+cv.dataset.logicalWidth,H=+cv.dataset.logicalHeight;c.clearRect(0,0,W,H);let scale=Math.min((W-100)/(2*Math.max(L,extent)),(H-65)/(2*extent)),P=id==="space"?(([x,y,z])=>{let u=x*Math.cos(yaw)-y*Math.sin(yaw),w=x*Math.sin(yaw)+y*Math.cos(yaw);return [W/2+scale*(z*Math.cos(pitch)+w*Math.sin(pitch)),H/2-scale*u]}):(([x,y,z])=>[W/2+z*scale,H/2-x*scale]);
 if($("lines").checked){for(let base of [.05,.1])for(let phi of id==="space"?Array.from({length:8},(_,i)=>i*Math.PI/4):[0,Math.PI])line(c,zz.map(z=>P([rad(base,z)*Math.cos(phi),rad(base,z)*Math.sin(phi),z])),blue,.9)}
 for(let z of [-L,L]){if(id==="space")line(c,Array.from({length:101},(_,i)=>P([rad(.1,z)*Math.cos(i*Math.PI/50),rad(.1,z)*Math.sin(i*Math.PI/50),z])),"#a66c3a",3);else line(c,[P([-rad(.1,z),0,z]),P([rad(.1,z),0,z])],"#a66c3a",3)}
 if($("guiding").checked){c.setLineDash([5,4]);line(c,[P([0,0,-L]),P([0,0,L])],"#78828b");c.setLineDash([]);dot(c,P([0,0,s.z]),"#78828b",3)}
@@ -33,4 +76,7 @@ $("play").onclick=()=>{if(progress>=1)progress=0;running=!running;$("play").text
 let cv=$("space");cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(drag){yaw+=(e.clientX-drag[0])*.009;pitch=Math.max(-1.4,Math.min(1.4,pitch+(e.clientY-drag[1])*.009));drag=[e.clientX,e.clientY];draw()}};cv.onpointerup=cv.onpointercancel=()=>drag=null;
 function tick(now){if(last===null)last=now;if(running&&now-last>=60){progress=Math.min(1,progress+Math.min(now-last,100)*.0001);last=now;if(progress>=1){running=false;$("play").textContent="Start"}draw()}else if(!running)last=now;requestAnimationFrame(tick)}
 change();requestAnimationFrame(tick);
+
+// Größenwechsel: nur neu zeichnen, weder Modell noch Zeit zurücksetzen.
+dprWatch(draw);
 </script></body></html>
